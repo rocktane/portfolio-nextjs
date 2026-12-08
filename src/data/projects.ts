@@ -21,7 +21,7 @@ export const projects: Project[] = [
     title: "Safee",
     tagline: "Protéger ceux qui travaillent seuls",
     summary:
-      "Une solution de sécurité B2B pour les collaborateurs mobiles et les travailleurs isolés : application mobile, bouton d'alarme et supervision temps réel.",
+      "Une solution de sécurité B2B pour les collaborateurs mobiles et les travailleurs isolés : application mobile, bouton d'alarme et supervision temps réel, avec un site d'acquisition B2B dont une page a été testée en A/B.",
     year: "2024–2026",
     role: "Développeur fullstack — alternance terminée",
     stack: ["React Native", "NestJS", "TypeScript", "AWS", "Prisma"],
