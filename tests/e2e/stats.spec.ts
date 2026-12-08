@@ -182,15 +182,13 @@ async function pointIn(page: Page, code: string): Promise<[number, number]> {
   }, code);
 }
 
-// Pays de petite audience, pour dépasser le classement de huit pays et avoir
-// des pays trop petits pour l'atlas simplifié (Singapour, Hong Kong,
-// Gibraltar) ou sans contour propre (La Réunion, dans celui de la France).
-const SMALL_AUDIENCE = { SG: 2, HK: 1, ES: 1, IT: 1, BE: 1, CH: 1, GB: 1, JP: 1, GI: 1, RE: 1, BR: 0 };
+// Pays de petite audience, pour dépasser le classement de huit pays et
+// avoir des pays trop petits pour l'atlas simplifié (Singapour, Hong Kong).
+const SMALL_AUDIENCE = { SG: 2, HK: 1, ES: 1, IT: 1, BE: 1, CH: 1, GB: 1, JP: 1, BR: 0 };
 
-async function mockCountries(page: Page, failDays?: number) {
+async function mockCountries(page: Page) {
   await page.route("https://visites.23o.dev/visitors**", async (route) => {
     const days = Number(new URL(route.request().url()).searchParams.get("days"));
-    if (days === failDays) return route.fulfill({ status: 503, body: "{}" });
     const k = days === 7 ? 1 : 2;
     await route.fulfill({
       contentType: "application/json",
@@ -251,29 +249,12 @@ test("stats page switches to a world map with per-country detail on hover", asyn
   await singapore.hover();
   await expect(tip).toContainText("Singapour");
   await expect(tip).toContainText("2 visiteurs");
-  for (const code of ["HK", "GI", "RE"])
-    await expect(page.locator(`.stats-map-dot[data-code="${code}"]`)).toHaveCount(1);
-  await page.locator('.stats-map-dot[data-code="RE"]').hover();
-  await expect(tip).toContainText("La Réunion");
-  // Chaque point garde sa propre zone à viser.
-  const covered = await page.evaluate(() =>
-    [...document.querySelectorAll<SVGCircleElement>(".stats-map-dot")]
-      .filter((dot) => {
-        const r = dot.getBoundingClientRect();
-        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== dot;
-      })
-      .map((dot) => dot.dataset.code),
-  );
-  expect(covered).toEqual([]);
-  // Un territoire sans contour propre reste visible sans visiteur.
-  await page.locator('.stats-map-dot[data-code="GP"]').hover();
-  await expect(tip).toContainText("Guadeloupe");
-  await expect(tip).toContainText("Aucun visiteur");
+  await expect(page.locator('.stats-map-dot[data-code="HK"]')).toHaveCount(1);
 
   // Classement des pays, qui suit la période.
   const list = page.locator(".stats-countries li[tabindex]");
   await expect(list).toHaveCount(8);
-  await expect(page.locator(".stats-countries-more")).toHaveText("+ 5 autres pays");
+  await expect(page.locator(".stats-countries-more")).toHaveText("+ 3 autres pays");
   await expect(list.first()).toContainText("États-Unis40");
   await page.getByRole("button", { name: "7 j" }).click();
   await expect(list.first()).toContainText("États-Unis20");
@@ -284,24 +265,6 @@ test("stats page switches to a world map with per-country detail on hover", asyn
   await page.getByRole("button", { name: "Graphique" }).click();
   await expect(page.locator(".stats-series path")).toHaveCount(3);
   await expect(page.locator(".stats-map")).toBeHidden();
-});
-
-test("every country with visitors can be inspected from the keyboard", async ({ page }) => {
-  await mockCountries(page);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/statistiques");
-  await page.getByRole("button", { name: "Carte" }).click();
-  const marks = page.locator(".stats-map-focus");
-  // Treize pays ont des visiteurs, y compris hors du classement (Japon).
-  await expect(marks).toHaveCount(13);
-  const japan = page.getByRole("img", { name: "Japon : 1 visiteur" });
-  await japan.focus();
-  const tip = page.locator(".stats-map-tooltip");
-  await expect(tip).toContainText("Japon");
-  await expect(tip).toContainText("akolyt");
-  await expect(page.locator('.stats-map path.is-active[data-code="JP"]')).toHaveCount(1);
-  await page.keyboard.press("Escape");
-  await expect(tip).toHaveCount(0);
 });
 
 test("a failed map download can be retried", async ({ page }) => {
@@ -315,50 +278,13 @@ test("a failed map download can be retried", async ({ page }) => {
     await route.fulfill({ response, body });
   });
   await page.goto("/statistiques");
-  await page.getByRole("button", { name: "7 j" }).click();
   await page.getByRole("button", { name: "Carte" }).click();
   await expect(page.getByText("La carte n’a pas pu être chargée.")).toBeVisible();
   await page.getByRole("button", { name: "Réessayer" }).click();
+  // La page est rechargée : la carte se charge cette fois.
+  await page.getByRole("button", { name: "Carte" }).click();
   await expect(page.locator('.stats-map-hit[data-code="FR"]')).toHaveCount(1);
   await expect(page.locator(".stats-map")).toHaveAttribute("aria-busy", "false");
-  await expect(page.getByRole("button", { name: "Carte" })).toHaveAttribute("aria-pressed", "true");
-  // Le rechargement rouvre aussi la période choisie.
-  await expect(page.getByRole("button", { name: "7 j" })).toHaveAttribute("aria-pressed", "true");
-});
-
-test("an unavailable period keeps the map in place", async ({ page }) => {
-  await mockCountries(page, 90);
-  await page.goto("/statistiques");
-  await page.getByRole("button", { name: "Carte" }).click();
-  const svg = page.locator(".stats-map > svg");
-  await expect(svg).toBeVisible();
-  await svg.evaluate((el) => ((el as unknown as { kept: boolean }).kept = true));
-  // Période chargée et transitions finies avant de passer à la période en échec.
-  await expect(page.locator(".stats-legend-value").first()).toHaveText(/\d/);
-  await page.waitForTimeout(1000);
-  await page.getByRole("button", { name: "90 j" }).click();
-  await expect(page.getByText("Statistiques indisponibles pour le moment.")).toBeVisible();
-  // Le graphique masqué n'anime pas ses courbes de chargement en attendant.
-  const mutations = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        let count = 0;
-        const observer = new MutationObserver((list) => (count += list.length));
-        observer.observe(document.querySelector(".stats-chart")!, {
-          subtree: true,
-          attributes: true,
-          childList: true,
-        });
-        setTimeout(() => {
-          observer.disconnect();
-          resolve(count);
-        }, 500);
-      }),
-  );
-  expect(mutations).toBe(0);
-  await page.getByRole("button", { name: "30 j" }).click();
-  await expect(svg).toBeVisible();
-  expect(await svg.evaluate((el) => (el as unknown as { kept?: boolean }).kept)).toBe(true);
 });
 
 test("the map never changes the page height on a narrow phone", async ({ page }) => {
@@ -407,6 +333,12 @@ test.describe("on a touch screen", () => {
     const title = (await page.locator(".stats-total").boundingBox())!;
     await page.touchscreen.tap(title.x + 10, title.y + 10);
     await expect(tip).toHaveCount(0);
+
+    // Toucher un pays du classement l'entoure sur la carte, même doigt levé.
+    const first = page.locator(".stats-countries li[tabindex]").first();
+    await first.tap();
+    await page.waitForTimeout(300);
+    await expect(page.locator('.stats-map path.is-active[data-code="US"]')).toHaveCount(1);
   });
 
   test("scrolling from the map does not pin a country", async ({ page }) => {

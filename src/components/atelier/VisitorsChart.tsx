@@ -168,22 +168,10 @@ const VIEWS = [
 type View = (typeof VIEWS)[number]["id"];
 
 type Result = VisitorsResponse | "error";
-// Rechargement demandé par la carte après un échec : vue et période à rouvrir.
-const RELOAD_KEY = "stats-reload";
 
 export default function VisitorsChart() {
   const [days, setDays] = useState<RangeDays>(30);
   const [view, setView] = useState<View>("curves");
-  useEffect(() => {
-    const saved = sessionStorage.getItem(RELOAD_KEY);
-    if (!saved) return;
-    sessionStorage.removeItem(RELOAD_KEY);
-    const range = RANGES.find((r) => r.days === Number(saved));
-    /* eslint-disable react-hooks/set-state-in-effect -- état lu côté navigateur seulement */
-    setView("map");
-    if (range) setDays(range.days);
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
   // Toutes les périodes sont chargées dès l'arrivée : changer de période est instantané.
   const [results, setResults] = useState<Partial<Record<RangeDays, Result>>>(
     {},
@@ -288,85 +276,80 @@ export default function VisitorsChart() {
           </div>
         </div>
       </div>
-      {/* Les vues occupent la même case, toujours montées : la plus haute fixe
-          la hauteur de toutes, la page ne bouge pas quand on change de vue ou
-          qu'une période est indisponible. */}
-      <div className="stats-views">
-        {failed && (
-          <div className="stats-view stats-chart-empty" role="status">
-            Statistiques indisponibles pour le moment.
-          </div>
-        )}
-        <div
-          className="stats-view"
-          data-active={!failed && view === "curves"}
-          inert={failed || view !== "curves"}
-        >
-          <Chart
-            chart={chart}
-            active={index}
-            onActive={setActive}
-            label={`Visiteurs par site, ${rangeLabel}`}
-            idle={failed}
-          />
-          {/* Mêmes éléments pendant le chargement et après : seuls les chiffres
+      {failed ? (
+        <div className="stats-chart stats-chart-empty" role="status">
+          Statistiques indisponibles pour le moment.
+        </div>
+      ) : (
+        // Les deux vues occupent la même case, toujours montées : la plus haute
+        // fixe la hauteur des deux, la page ne bouge pas quand on change de vue.
+        <div className="stats-views">
+          <div
+            className="stats-view"
+            data-active={view === "curves"}
+            inert={view !== "curves"}
+          >
+            <Chart
+              chart={chart}
+              active={index}
+              onActive={setActive}
+              label={`Visiteurs par site, ${rangeLabel}`}
+            />
+            {/* Mêmes éléments pendant le chargement et après : seuls les chiffres
               (inconnus) passent du skeleton à leur valeur. */}
-          <ul className="stats-legend">
-            {(
-              (chart?.sites ?? WANDER_SITES) as {
-                id: string;
-                name: string;
-                slot: number;
-                visitors?: number;
-                domain?: string;
-              }[]
-            ).map((site) => (
-              <li key={site.id} data-slot={site.slot}>
-                <span className="stats-legend-name">{site.name}</span>
-                {site.visitors !== undefined ? (
-                  <span className="stats-legend-value">
-                    <AnimatedNumber value={site.visitors} from={0} />
-                    <span className="sr-only"> visiteurs</span>
-                  </span>
-                ) : (
-                  <span
-                    className="stats-skeleton stats-skeleton-value"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="stats-legend-line" aria-hidden="true" />
-                {site.domain && (
-                  <div className="stats-legend-card">
-                    <strong>{site.name}</strong>
-                    <a
-                      href={`https://${site.domain}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {site.domain} ↗
-                    </a>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+            <ul className="stats-legend">
+              {(
+                (chart?.sites ?? WANDER_SITES) as {
+                  id: string;
+                  name: string;
+                  slot: number;
+                  visitors?: number;
+                  domain?: string;
+                }[]
+              ).map((site) => (
+                <li key={site.id} data-slot={site.slot}>
+                  <span className="stats-legend-name">{site.name}</span>
+                  {site.visitors !== undefined ? (
+                    <span className="stats-legend-value">
+                      <AnimatedNumber value={site.visitors} from={0} />
+                      <span className="sr-only"> visiteurs</span>
+                    </span>
+                  ) : (
+                    <span
+                      className="stats-skeleton stats-skeleton-value"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="stats-legend-line" aria-hidden="true" />
+                  {site.domain && (
+                    <div className="stats-legend-card">
+                      <strong>{site.name}</strong>
+                      <a
+                        href={`https://${site.domain}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {site.domain} ↗
+                      </a>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div
+            className="stats-view"
+            data-active={view === "map"}
+            inert={view !== "map"}
+          >
+            <WorldMap
+              countries={countries}
+              label={`Visiteurs par pays, tous sites confondus, ${rangeLabel}`}
+              active={view === "map"}
+            />
+          </div>
         </div>
-        <div
-          className="stats-view"
-          data-active={!failed && view === "map"}
-          inert={failed || view !== "map"}
-        >
-          <WorldMap
-            countries={countries}
-            label={`Visiteurs par pays, tous sites confondus, ${rangeLabel}`}
-            active={!failed && view === "map"}
-            onReload={() => {
-              sessionStorage.setItem(RELOAD_KEY, String(days));
-              location.reload();
-            }}
-          />
-        </div>
-      </div>
+      )}
       {data?.unavailable?.length ? (
         <p className="stats-note">
           Données momentanément indisponibles pour :{" "}
@@ -382,14 +365,11 @@ function Chart({
   active: index,
   onActive: setActive,
   label,
-  idle = false,
 }: {
   chart: ChartData | null;
   active: number | null;
   onActive: Dispatch<SetStateAction<number | null>>;
   label: string;
-  // Graphique masqué (période indisponible) : pas d'animation de chargement.
-  idle?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -411,13 +391,13 @@ function Chart({
   const [clock, setClock] = useState(() => performance.now() / 1000);
   const loading = chart === null;
   useEffect(() => {
-    if (!loading || idle || duration() === 0) return;
+    if (!loading || duration() === 0) return;
     let raf = requestAnimationFrame(function tick(now) {
       setClock(now / 1000);
       raf = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(raf);
-  }, [loading, idle]);
+  }, [loading]);
 
   const shapeFor = (source: ChartData | null) =>
     source
@@ -442,19 +422,12 @@ function Chart({
   if (source !== chart) {
     const before = shapeFor(source);
     setSource(chart);
-    // Graphique masqué (idle) : pas de transition, il saute à la nouvelle forme.
-    setAnim(
-      idle
-        ? null
-        : {
-            id: (anim?.id ?? 0) + 1,
-            from: anim ? mix(anim.from, before, anim.p) : before,
-            p: 0,
-            t: 0,
-          },
-    );
-  } else if (idle && anim) {
-    setAnim(null);
+    setAnim({
+      id: (anim?.id ?? 0) + 1,
+      from: anim ? mix(anim.from, before, anim.p) : before,
+      p: 0,
+      t: 0,
+    });
   }
   const animId = anim?.id;
   useEffect(() => {

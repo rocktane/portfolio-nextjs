@@ -319,12 +319,6 @@
   touch-action: pan-y;
   animation: stats-fade-in 0.4s ease-out;
 }
-.stats-map-focus {
-  fill: transparent;
-  pointer-events: none;
-  stroke: none !important;
-  outline: none;
-}
 .stats-map-error {
   position: absolute;
   inset: 0;
@@ -374,9 +368,6 @@
 }
 .stats-map .stats-map-dot {
   stroke-width: 1;
-}
-.stats-view.stats-chart-empty {
-  display: grid;
 }
 .stats-map .is-active {
   stroke: var(--ink);
