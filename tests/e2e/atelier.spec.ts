@@ -1318,6 +1318,18 @@ test("weather easter egg compares the visitor's sky with Marseille", async ({
   await expect(page).toHaveURL(/\/contact\/?$/);
   await expect(button).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".sidebar-brand-row")).toBeVisible();
+  // Back then Forward doesn't bring it back.
+  await button.click();
+  await page.goBack();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/contact\/?$/);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  // Folding from the open weather keeps focus on the sidebar toggle.
+  await button.click();
+  await button.focus();
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(page.locator("#sidebar-toggle")).toBeFocused();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
 });
 test("weather easter egg waits for a slow location before judging", async ({
   page,

@@ -355,6 +355,12 @@ export function MarseilleWeather() {
   // Tied to the page it was opened on, so navigating closes it.
   const pathname = usePathname();
   const [openPath, setOpenPath] = useState<string | null>(null);
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    // Forget it on navigation, so Back then Forward doesn't reopen it.
+    setLastPath(pathname);
+    setOpenPath(null);
+  }
   const open = openPath === pathname;
   const [opened, setOpened] = useState(false);
   const panelId = useId();
