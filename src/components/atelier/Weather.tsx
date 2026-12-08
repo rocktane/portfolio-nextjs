@@ -84,6 +84,10 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
       try {
         place = await locate(controller.signal);
         city = place.city;
+        // Publish the place before the weather: the easter egg waits on it.
+        const located = place;
+        if (!disposed)
+          setValue((value) => ({ ...value, city, location: located }));
         const response = await fetch(weatherUrl(place), {
           signal: controller.signal,
           credentials: "omit",
@@ -264,18 +268,15 @@ function WeatherSticker({ mood }: { mood: HomeVerdict }) {
     </svg>
   );
 }
+/** Only rendered once the visitor is located outside Marseille. */
 function HomeCard({
   open,
   visitor,
-  location,
-  locating,
 }: {
   open: boolean;
   visitor: CurrentWeather | null;
-  location: VisitorLocation | null;
-  locating: boolean;
 }) {
-  const needsHome = open && !!location;
+  const needsHome = open;
   const [home, setHome] = useState<{
     weather: CurrentWeather | null;
     loading: boolean;
@@ -296,7 +297,7 @@ function HomeCard({
       clearInterval(interval);
     };
   }, [needsHome]);
-  const pending = !location ? locating : home.loading;
+  const pending = home.loading;
   const weather = home.weather;
   const condition = weather
     ? weatherCondition(weather.code, weather.isDay)
@@ -350,9 +351,9 @@ export function MarseilleWeather() {
     setLastPath(pathname);
     setOpenPath(null);
   }
-  // Visitors already in Marseille have nothing to compare: no easter egg.
-  const local =
-    !!location && distanceKm(location, HOME_LOCATION) < SAME_CITY_KM;
+  // Visitors already in Marseille have nothing to compare: no easter egg,
+  // and none either until we know where the visitor is.
+  const local = !location || distanceKm(location, HOME_LOCATION) < SAME_CITY_KM;
   const open = openPath === pathname && !local;
   const [opened, setOpened] = useState(false);
   const panelId = useId();
@@ -465,14 +466,7 @@ export function MarseilleWeather() {
           <div className="weather-vs" aria-hidden="true">
             <span>vs</span>
           </div>
-          {opened && (
-            <HomeCard
-              open={open}
-              visitor={weather}
-              location={location}
-              locating={loading}
-            />
-          )}
+          {opened && <HomeCard open={open} visitor={weather} />}
         </div>
       </div>
     </div>
