@@ -237,6 +237,14 @@
   min-height: 360px;
   scrollbar-width: thin;
 }
+/* Sans mouvement depuis quelques secondes, la barre devient transparente :
+   elle garde sa place, le tableau ne saute pas quand elle revient. */
+.kb-scroll.is-idle {
+  scrollbar-color: transparent transparent;
+}
+.kb-scroll.is-idle::-webkit-scrollbar-thumb {
+  background: transparent;
+}
 .kb-columns {
   display: flex;
   align-items: flex-start;
@@ -355,18 +363,6 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-.kb-card-footer {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--kb-muted);
-  font-size: 11px;
-  margin-top: 3px;
-}
-.kb-card-footer svg {
-  width: 12px;
-  height: 12px;
 }
 .kb-card-grip {
   position: absolute;

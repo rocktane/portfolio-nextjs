@@ -9,7 +9,7 @@ test("kanban moves across columns with pointer and keyboard, persists, and reset
   page,
 }) => {
   await page.goto("/projets");
-  await expect(page.locator(".kb-card")).toHaveCount(14);
+  await expect(page.locator(".kb-card")).toHaveCount(18);
   const card = page.getByRole("button", {
     name: "Déplacer Travel Resolver",
     exact: true,
