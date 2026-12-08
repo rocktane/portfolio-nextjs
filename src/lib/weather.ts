@@ -1,5 +1,54 @@
-export const WEATHER_URL =
-  "https://api.open-meteo.com/v1/forecast?latitude=43.2965&longitude=5.3698&current=temperature_2m,weather_code,is_day&timezone=Europe%2FParis&timeformat=unixtime";
+export interface VisitorLocation {
+  city: string;
+  latitude: number;
+  longitude: number;
+}
+export const DEFAULT_LOCATION: VisitorLocation = {
+  city: "Marseille",
+  latitude: 43.2965,
+  longitude: 5.3698,
+};
+export const LOCATION_URL = "/api/location";
+export function weatherUrl({ latitude, longitude }: VisitorLocation) {
+  return `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day&timezone=auto&timeformat=unixtime`;
+}
+/** Read Vercel IP geolocation headers; fall back to Marseille when absent. */
+export function parseVisitorLocation(headers: Headers): VisitorLocation {
+  const latitude = Number(headers.get("x-vercel-ip-latitude"));
+  const longitude = Number(headers.get("x-vercel-ip-longitude"));
+  const rawCity = headers.get("x-vercel-ip-city");
+  let city = "";
+  try {
+    city = rawCity ? decodeURIComponent(rawCity).trim() : "";
+  } catch {
+    city = "";
+  }
+  if (
+    !city ||
+    !headers.get("x-vercel-ip-latitude") ||
+    !headers.get("x-vercel-ip-longitude") ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    Math.abs(latitude) > 90 ||
+    Math.abs(longitude) > 180
+  )
+    return DEFAULT_LOCATION;
+  return { city: city.slice(0, 60), latitude, longitude };
+}
+export function parseLocationResponse(payload: unknown): VisitorLocation {
+  if (!payload || typeof payload !== "object") return DEFAULT_LOCATION;
+  const { city, latitude, longitude } = payload as Record<string, unknown>;
+  if (
+    typeof city !== "string" ||
+    !city ||
+    typeof latitude !== "number" ||
+    typeof longitude !== "number" ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  )
+    return DEFAULT_LOCATION;
+  return { city, latitude, longitude };
+}
 export const WEATHER_REFRESH_MS = 15 * 60 * 1000;
 export const WEATHER_MAX_AGE_MS = 45 * 60 * 1000;
 export type WeatherSymbol =

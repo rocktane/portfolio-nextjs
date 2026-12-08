@@ -7,43 +7,71 @@ import {
   type ReactNode,
 } from "react";
 import {
+  DEFAULT_LOCATION,
+  LOCATION_URL,
+  parseLocationResponse,
   parseWeather,
+  weatherUrl,
   WEATHER_REFRESH_MS,
-  WEATHER_URL,
+  type VisitorLocation,
   weatherCondition,
   type CurrentWeather,
   type WeatherSymbol,
 } from "@/lib/weather";
-const WeatherContext = createContext<{
+interface WeatherState {
   weather: CurrentWeather | null;
   loading: boolean;
-}>({ weather: null, loading: true });
+  city: string | null;
+}
+const WeatherContext = createContext<WeatherState>({
+  weather: null,
+  loading: true,
+  city: null,
+});
 export function WeatherProvider({ children }: { children: ReactNode }) {
-  const [value, setValue] = useState<{
-    weather: CurrentWeather | null;
-    loading: boolean;
-  }>({ weather: null, loading: true });
+  const [value, setValue] = useState<WeatherState>({
+    weather: null,
+    loading: true,
+    city: null,
+  });
   useEffect(() => {
     let disposed = false,
       inFlight = false,
       lastAttempt = 0;
     let controller: AbortController | undefined;
+    let location: VisitorLocation | null = null;
+    async function locate(signal: AbortSignal) {
+      if (location) return location;
+      try {
+        const response = await fetch(LOCATION_URL, { signal });
+        location = response.ok
+          ? parseLocationResponse(await response.json())
+          : DEFAULT_LOCATION;
+      } catch {
+        if (signal.aborted) throw new Error("Aborted");
+        location = DEFAULT_LOCATION;
+      }
+      return location;
+    }
     async function refresh() {
       if (inFlight || document.visibilityState === "hidden") return;
       inFlight = true;
       lastAttempt = Date.now();
       controller = new AbortController();
       const timeout = setTimeout(() => controller?.abort(), 8000);
+      let city: string | null = location?.city ?? null;
       try {
-        const response = await fetch(WEATHER_URL, {
+        const place = await locate(controller.signal);
+        city = place.city;
+        const response = await fetch(weatherUrl(place), {
           signal: controller.signal,
           credentials: "omit",
         });
         if (!response.ok) throw new Error("Weather unavailable");
         const weather = parseWeather(await response.json());
-        if (!disposed) setValue({ weather, loading: false });
+        if (!disposed) setValue({ weather, loading: false, city });
       } catch {
-        if (!disposed) setValue({ weather: null, loading: false });
+        if (!disposed) setValue({ weather: null, loading: false, city });
       } finally {
         clearTimeout(timeout);
         inFlight = false;
@@ -127,8 +155,26 @@ function WeatherIcon({
     </svg>
   );
 }
+function LocationIcon() {
+  return (
+    <svg
+      className="weather-location-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="7" />
+      <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+      <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+    </svg>
+  );
+}
 export function MarseilleWeather() {
-  const { weather, loading } = useContext(WeatherContext);
+  const { weather, loading, city: detectedCity } = useContext(WeatherContext);
+  const city = detectedCity ?? "Localisation…";
   const condition = weather
     ? weatherCondition(weather.code, weather.isDay)
     : null;
@@ -136,14 +182,13 @@ export function MarseilleWeather() {
     ? new Intl.DateTimeFormat("fr-FR", {
         hour: "2-digit",
         minute: "2-digit",
-        timeZone: "Europe/Paris",
       }).format(weather.time)
     : null;
   const label = weather
-    ? `Marseille : ${Math.round(weather.temperature)} °C, ${condition?.label}. Données de ${time}, Open-Meteo.`
+    ? `${city} : ${Math.round(weather.temperature)} °C, ${condition?.label}. Données de ${time}, Open-Meteo.`
     : loading
-      ? "Marseille : chargement de la météo, Open-Meteo."
-      : "Marseille : météo indisponible. Open-Meteo.";
+      ? `${city} : chargement de la météo, Open-Meteo.`
+      : `${city} : météo indisponible. Open-Meteo.`;
   return (
     <a
       className="marseille-weather"
@@ -163,7 +208,10 @@ export function MarseilleWeather() {
         />
       </span>
       <span className="weather-copy">
-        <span className="weather-city">Marseille</span>
+        <span className="weather-city">
+          <LocationIcon />
+          <span className="weather-city-name">{city}</span>
+        </span>
         <span className="weather-condition">
           {condition?.label ?? (loading ? "Chargement…" : "Météo indisponible")}
         </span>

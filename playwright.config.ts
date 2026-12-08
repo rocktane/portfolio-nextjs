@@ -7,7 +7,7 @@ export default defineConfig({
   workers: 1,
   timeout: 30000,
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3100",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3101",
     trace: "retain-on-failure",
     launchOptions: {
       executablePath:
@@ -19,8 +19,8 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: "bun run build && node scripts/serve-export.mjs",
-        url: "http://localhost:3100",
+        command: "bun run build && bun run start -- --port 3101",
+        url: "http://localhost:3101",
         reuseExistingServer: false,
         timeout: 90000,
       },
