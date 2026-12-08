@@ -111,3 +111,44 @@ export function parseWeather(
     time: data.time * 1000,
   };
 }
+
+/** Where Yohan lives: the easter egg compares the visitor's sky with this one. */
+export const HOME_LOCATION: VisitorLocation = DEFAULT_LOCATION;
+/** Visitors within this radius count as being in Marseille already. */
+export const SAME_CITY_KM = 25;
+
+export function distanceKm(a: VisitorLocation, b: VisitorLocation) {
+  const rad = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * rad;
+  const dLon = (b.longitude - a.longitude) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.latitude * rad) *
+      Math.cos(b.latitude * rad) *
+      Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/** Three skies only: clear (2) beats cloudy (1) beats wet (0). */
+export function skyRank(code: number) {
+  const { symbol } = weatherCondition(code);
+  if (symbol === "sun" || symbol === "partly-cloudy") return 2;
+  if (symbol === "cloud" || symbol === "fog") return 1;
+  return 0;
+}
+
+/** Below this gap, two places under the same sky are a draw. */
+export const TEMPERATURE_TIE_GAP = 3;
+export type HomeVerdict = "better" | "same" | "worse";
+
+/** Is it nicer at home than at the visitor's? Sky first, then temperature. */
+export function compareWithHome(
+  visitor: CurrentWeather,
+  home: CurrentWeather,
+): HomeVerdict {
+  const sky = skyRank(home.code) - skyRank(visitor.code);
+  if (sky !== 0) return sky > 0 ? "better" : "worse";
+  const gap = home.temperature - visitor.temperature;
+  if (Math.abs(gap) < TEMPERATURE_TIE_GAP) return "same";
+  return gap > 0 ? "better" : "worse";
+}
