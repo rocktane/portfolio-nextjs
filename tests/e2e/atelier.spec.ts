@@ -1271,3 +1271,34 @@ test("weather shows the detected city with a location target", async ({
   await expect(weather).toContainText("18°");
   expect(urls.every((u) => u.includes("latitude=45.76"))).toBe(true);
 });
+test("weather easter egg compares the visitor's sky with Marseille", async ({
+  page,
+}) => {
+  await page.route(/api\.open-meteo\.com/, (route) =>
+    route.fulfill({
+      json: {
+        current: route.request().url().includes("latitude=43.2965")
+          ? { ...current, temperature_2m: 16, weather_code: 0 }
+          : current,
+      },
+    }),
+  );
+  await page.route("**/api/location", (route) =>
+    route.fulfill({ json: { city: "Paris", latitude: 48.85, longitude: 2.35 } }),
+  );
+  await page.goto("/");
+  const egg = page.locator(".sidebar-weather .weather-egg");
+  const button = egg.locator("button.marseille-weather");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  const home = egg.locator(".weather-home");
+  await expect(home).toContainText("chez moi");
+  await expect(home).toContainText("16°");
+  await expect(home.locator(".weather-sticker")).toHaveAttribute(
+    "data-mood",
+    "better",
+  );
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+});
