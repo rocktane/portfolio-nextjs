@@ -686,12 +686,14 @@ input:focus-visible {
   overflow: hidden;
   border-radius: 8px 8px 0 0;
 }
+/* Un cadre fixe : une capture d'un autre format (Geeft, 1.43) ne doit pas
+   décaler les cartes voisines de la même rangée. */
 .project-capture {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: auto;
-  object-fit: contain;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
 }
 .project-open {
   position: absolute;
@@ -1537,9 +1539,29 @@ input:focus-visible {
     flex-direction: column;
     gap: 6px;
   }
-  .project-list .project-no-capture > svg {
-    width: 24px;
-    height: 24px;
+  /* Sur téléphone, une vignette latérale ne laisse qu'une bande verticale
+     illisible : la capture passe au-dessus du texte, en pleine largeur. */
+  .project-list .project-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .project-list .project-shot {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .project-list .project-capture {
+    position: static;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-position: center top;
+  }
+  .project-list .project-no-capture {
+    position: static;
+    aspect-ratio: 1.6;
+    height: auto;
+  }
+  .project-list .project-no-capture > span {
+    max-width: 100%;
+    font-size: 20px;
   }
 }
 @media (max-width: 760px) {
