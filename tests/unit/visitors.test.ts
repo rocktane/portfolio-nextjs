@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { curveAt, niceTicks, smoothPath, toChartData } from "@/lib/visitors";
+import {
+  countryName,
+  countryShade,
+  curveAt,
+  niceTicks,
+  smoothPath,
+  toChartData,
+  toCountryData,
+} from "@/lib/visitors";
 
 const dates = (n: number) =>
   Array.from({ length: n }, (_, i) =>
@@ -71,4 +79,49 @@ test("curveAt follows the smoothed series along normalized x", () => {
   expect(f(0.375)).toBeCloseTo(4); // palier plat : pas de bosse
   expect(curveAt([])(0.5)).toBe(0);
   expect(curveAt([3, 5])(0.5)).toBe(4);
+});
+
+describe("toCountryData", () => {
+  test("sums every site per country and keeps the per-site detail", () => {
+    const countries = toCountryData({
+      generatedAt: "",
+      timezone: "Europe/Paris",
+      days: 7,
+      dates: dates(7),
+      sites: [
+        {
+          id: "akolyt",
+          name: "akolyt",
+          domain: "",
+          visitors: 9,
+          series: [],
+          countries: { FR: 5, DE: 2 },
+        },
+        {
+          id: "portfolio",
+          name: "Portfolio",
+          domain: "",
+          visitors: 4,
+          series: [],
+          countries: { FR: 1, US: 3 },
+        },
+        { id: "frsque", name: "frsque", domain: "", visitors: 1, series: [] },
+      ],
+    });
+    expect(countries.map((c) => [c.code, c.total])).toEqual([
+      ["FR", 6],
+      ["US", 3],
+      ["DE", 2],
+    ]);
+    expect(countries[0].sites.map((s) => [s.id, s.slot, s.visitors])).toEqual([
+      ["akolyt", 2, 5],
+      ["portfolio", 0, 1],
+    ]);
+  });
+
+  test("shades with a square root and names countries in French", () => {
+    expect(countryShade(25, 100)).toBe(0.5);
+    expect(countryShade(0, 0)).toBe(0);
+    expect(countryName("DE")).toBe("Allemagne");
+  });
 });

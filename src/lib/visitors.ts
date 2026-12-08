@@ -13,6 +13,8 @@ export type VisitorSite = {
   domain: string;
   visitors: number;
   series: number[];
+  // Visiteurs uniques par pays (code ISO alpha-2) sur la période.
+  countries?: Record<string, number>;
 };
 export type VisitorsResponse = {
   generatedAt: string;
@@ -154,3 +156,48 @@ export function curveAt(values: number[]): (t: number) => number {
   };
 }
 export const easeOutCubic = (p: number) => 1 - (1 - p) ** 3;
+
+export type CountryVisitors = {
+  code: string;
+  total: number;
+  // Sites ayant eu des visiteurs de ce pays, du plus fort au plus faible.
+  sites: { id: string; name: string; slot: number; visitors: number }[];
+};
+// Additionne les visiteurs de chaque pays sur tous les sites. Une personne
+// venue sur deux sites compte deux fois (Umami compte site par site).
+export function toCountryData(data: VisitorsResponse): CountryVisitors[] {
+  const byCode = new Map<string, CountryVisitors>();
+  data.sites.forEach((site, index) => {
+    for (const [code, visitors] of Object.entries(site.countries ?? {})) {
+      if (!(visitors > 0)) continue;
+      const entry = byCode.get(code) ?? { code, total: 0, sites: [] };
+      entry.total += visitors;
+      entry.sites.push({
+        id: site.id,
+        name: site.name,
+        slot: siteSlot(site.id, index),
+        visitors,
+      });
+      byCode.set(code, entry);
+    }
+  });
+  const list = [...byCode.values()];
+  for (const c of list)
+    c.sites.sort((a, b) => b.visitors - a.visitors || a.slot - b.slot);
+  return list.sort((a, b) => b.total - a.total || a.code.localeCompare(b.code));
+}
+// Intensité d'un pays entre 0 et 1 : racine carrée, pour que les petits
+// totaux restent visibles à côté d'un pays très dominant.
+export const countryShade = (total: number, max: number) =>
+  max > 0 ? Math.sqrt(Math.min(total, max) / max) : 0;
+const regionNames =
+  typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames("fr-FR", { type: "region" })
+    : null;
+export function countryName(code: string): string {
+  try {
+    return regionNames?.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}

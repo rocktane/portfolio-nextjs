@@ -22,10 +22,12 @@ import {
   niceTicks,
   smoothPath,
   toChartData,
+  toCountryData,
   type ChartData,
   type RangeDays,
   type VisitorsResponse,
 } from "@/lib/visitors";
+import WorldMap from "./WorldMap";
 
 const PAD = { top: 16, right: 16, bottom: 30, left: 40 };
 const DURATION = 650;
@@ -159,10 +161,17 @@ function wanderShape(clock: number): Shape {
 }
 const WANDER_SITES = KNOWN_SITES.map((site, slot) => ({ ...site, slot }));
 
+const VIEWS = [
+  { id: "curves", label: "Graphique" },
+  { id: "map", label: "Carte" },
+] as const;
+type View = (typeof VIEWS)[number]["id"];
+
 type Result = VisitorsResponse | "error";
 
 export default function VisitorsChart() {
   const [days, setDays] = useState<RangeDays>(30);
+  const [view, setView] = useState<View>("curves");
   // Toutes les périodes sont chargées dès l'arrivée : changer de période est instantané.
   const [results, setResults] = useState<Partial<Record<RangeDays, Result>>>(
     {},
@@ -195,6 +204,8 @@ export default function VisitorsChart() {
   const result = warm ? results[days] : undefined;
   const data = result && result !== "error" ? result : null;
   const chart = useMemo(() => (data ? toChartData(data) : null), [data]);
+  const failed = result === "error" && !chart;
+  const countries = useMemo(() => (data ? toCountryData(data) : null), [data]);
   const index =
     chart && active !== null ? Math.min(active, chart.points.length - 1) : null;
   const total = data?.sites.reduce((sum, site) => sum + site.visitors, 0);
@@ -219,96 +230,132 @@ export default function VisitorsChart() {
             </>
           )}
         </p>
-        <div className="stats-range-wrap">
-          <div className="stats-range" role="group" aria-label="Période">
-            {RANGES.map((range) => (
+        <div className="stats-controls">
+          <div className="stats-range" role="group" aria-label="Affichage">
+            {VIEWS.map((v) => (
               <button
-                key={range.days}
+                key={v.id}
                 type="button"
-                aria-pressed={range.days === days}
-                onClick={() => setDays(range.days)}
+                aria-pressed={v.id === view}
+                onClick={() => {
+                  setView(v.id);
+                  setActive(null);
+                }}
               >
-                {range.label}
+                {v.label}
               </button>
             ))}
           </div>
-          {chart && index !== null && (
-            <div className="stats-tooltip" role="status">
-              <strong>{formatPoint(chart.points[index], chart.unit)}</strong>
-              <ul>
-                {chart.sites.map((site) => (
-                  <li key={site.id} data-slot={site.slot}>
-                    <span className="stats-swatch" aria-hidden="true" />
-                    {site.name}
-                    <span>{formatNumber(site.values[index])}</span>
-                  </li>
-                ))}
-              </ul>
+          <div className="stats-range-wrap">
+            <div className="stats-range" role="group" aria-label="Période">
+              {RANGES.map((range) => (
+                <button
+                  key={range.days}
+                  type="button"
+                  aria-pressed={range.days === days}
+                  onClick={() => setDays(range.days)}
+                >
+                  {range.label}
+                </button>
+              ))}
             </div>
-          )}
+            {chart && index !== null && (
+              <div className="stats-tooltip" role="status">
+                <strong>{formatPoint(chart.points[index], chart.unit)}</strong>
+                <ul>
+                  {chart.sites.map((site) => (
+                    <li key={site.id} data-slot={site.slot}>
+                      <span className="stats-swatch" aria-hidden="true" />
+                      {site.name}
+                      <span>{formatNumber(site.values[index])}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-      {result === "error" && !chart ? (
+      {failed ? (
         <div className="stats-chart stats-chart-empty" role="status">
           Statistiques indisponibles pour le moment.
         </div>
       ) : (
-        <>
-          <Chart
-            chart={chart}
-            active={index}
-            onActive={setActive}
-            label={`Visiteurs par site, ${rangeLabel}`}
-          />
-          {/* Mêmes éléments pendant le chargement et après : seuls les chiffres
+        // Les deux vues occupent la même case, toujours montées : la plus haute
+        // fixe la hauteur des deux, la page ne bouge pas quand on change de vue.
+        <div className="stats-views">
+          <div
+            className="stats-view"
+            data-active={view === "curves"}
+            inert={view !== "curves"}
+          >
+            <Chart
+              chart={chart}
+              active={index}
+              onActive={setActive}
+              label={`Visiteurs par site, ${rangeLabel}`}
+            />
+            {/* Mêmes éléments pendant le chargement et après : seuls les chiffres
               (inconnus) passent du skeleton à leur valeur. */}
-          <ul className="stats-legend">
-            {(
-              (chart?.sites ?? WANDER_SITES) as {
-                id: string;
-                name: string;
-                slot: number;
-                visitors?: number;
-                domain?: string;
-              }[]
-            ).map((site) => (
-              <li key={site.id} data-slot={site.slot}>
-                <span className="stats-legend-name">{site.name}</span>
-                {site.visitors !== undefined ? (
-                  <span className="stats-legend-value">
-                    <AnimatedNumber value={site.visitors} from={0} />
-                    <span className="sr-only"> visiteurs</span>
-                  </span>
-                ) : (
-                  <span
-                    className="stats-skeleton stats-skeleton-value"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="stats-legend-line" aria-hidden="true" />
-                {site.domain && (
-                  <div className="stats-legend-card">
-                    <strong>{site.name}</strong>
-                    <a
-                      href={`https://${site.domain}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {site.domain} ↗
-                    </a>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-          {data?.unavailable?.length ? (
-            <p className="stats-note">
-              Données momentanément indisponibles pour :{" "}
-              {data.unavailable.join(", ")}.
-            </p>
-          ) : null}
-        </>
+            <ul className="stats-legend">
+              {(
+                (chart?.sites ?? WANDER_SITES) as {
+                  id: string;
+                  name: string;
+                  slot: number;
+                  visitors?: number;
+                  domain?: string;
+                }[]
+              ).map((site) => (
+                <li key={site.id} data-slot={site.slot}>
+                  <span className="stats-legend-name">{site.name}</span>
+                  {site.visitors !== undefined ? (
+                    <span className="stats-legend-value">
+                      <AnimatedNumber value={site.visitors} from={0} />
+                      <span className="sr-only"> visiteurs</span>
+                    </span>
+                  ) : (
+                    <span
+                      className="stats-skeleton stats-skeleton-value"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="stats-legend-line" aria-hidden="true" />
+                  {site.domain && (
+                    <div className="stats-legend-card">
+                      <strong>{site.name}</strong>
+                      <a
+                        href={`https://${site.domain}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {site.domain} ↗
+                      </a>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div
+            className="stats-view"
+            data-active={view === "map"}
+            inert={view !== "map"}
+          >
+            <WorldMap
+              countries={countries}
+              label={`Visiteurs par pays, tous sites confondus, ${rangeLabel}`}
+              active={view === "map"}
+            />
+          </div>
+        </div>
       )}
+      {data?.unavailable?.length ? (
+        <p className="stats-note">
+          Données momentanément indisponibles pour :{" "}
+          {data.unavailable.join(", ")}.
+        </p>
+      ) : null}
     </section>
   );
 }
