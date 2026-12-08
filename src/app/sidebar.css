@@ -231,7 +231,7 @@
   }
 }
 @media (max-width: 360px) {
-  .header-weather .weather-city {
+  .header-weather .marseille-weather .weather-city {
     display: none;
   }
   .workspace-header .header-actions {
