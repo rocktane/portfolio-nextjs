@@ -4,9 +4,11 @@ import {
   useContext,
   useEffect,
   useId,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import {
   compareWithHome,
   DEFAULT_LOCATION,
@@ -350,9 +352,46 @@ export function MarseilleWeather() {
     city: detectedCity,
     location,
   } = useContext(WeatherContext);
-  const [open, setOpen] = useState(false);
+  // Tied to the page it was opened on, so navigating closes it.
+  const pathname = usePathname();
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    // Forget it on navigation, so Back then Forward doesn't reopen it.
+    setLastPath(pathname);
+    setOpenPath(null);
+  }
+  const open = openPath === pathname;
   const [opened, setOpened] = useState(false);
   const panelId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    // "click", not "pointerdown": the sidebar slides back down on close, and
+    // closing before the click lands would move links out from under it.
+    const close = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpenPath(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenPath(null);
+    };
+    // Folding the sidebar hides the widget: close rather than reopen later.
+    const folded = new MutationObserver(() => {
+      if (document.documentElement.dataset.sidebar === "collapsed")
+        setOpenPath(null);
+    });
+    folded.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-sidebar"],
+    });
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      folded.disconnect();
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
   const city = detectedCity ?? "Localisation…";
   const condition = weather
     ? weatherCondition(weather.code, weather.isDay)
@@ -369,7 +408,7 @@ export function MarseilleWeather() {
       ? `${city} : chargement de la météo, Open-Meteo.`
       : `${city} : météo indisponible. Open-Meteo.`;
   return (
-    <div className="weather-egg" data-open={open || undefined}>
+    <div ref={root} className="weather-egg" data-open={open || undefined}>
       <button
         type="button"
         className="marseille-weather"
@@ -381,7 +420,7 @@ export function MarseilleWeather() {
         title={label}
         aria-label={label}
         onClick={() => {
-          setOpen((value) => !value);
+          setOpenPath(open ? null : pathname);
           setOpened(true);
         }}
       >
@@ -414,6 +453,9 @@ export function MarseilleWeather() {
         inert={!open}
       >
         <div className="weather-egg-inner">
+          <div className="weather-vs" aria-hidden="true">
+            <span>vs</span>
+          </div>
           {opened && (
             <HomeCard
               open={open}

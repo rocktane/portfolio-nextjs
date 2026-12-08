@@ -392,9 +392,7 @@ test("search focus follows its container and list screenshots fill their card", 
       if (width <= 540)
         expect(Math.abs(box!.width - 2 - shot!.width)).toBeLessThanOrEqual(1);
       else
-        expect(Math.abs(box!.height - 2 - shot!.height)).toBeLessThanOrEqual(
-          1,
-        );
+        expect(Math.abs(box!.height - 2 - shot!.height)).toBeLessThanOrEqual(1);
       expect(await image.evaluate((el) => getComputedStyle(el).filter)).toBe(
         "none",
       );
@@ -1284,7 +1282,9 @@ test("weather easter egg compares the visitor's sky with Marseille", async ({
     }),
   );
   await page.route("**/api/location", (route) =>
-    route.fulfill({ json: { city: "Paris", latitude: 48.85, longitude: 2.35 } }),
+    route.fulfill({
+      json: { city: "Paris", latitude: 48.85, longitude: 2.35 },
+    }),
   );
   await page.goto("/");
   const egg = page.locator(".sidebar-weather .weather-egg");
@@ -1300,6 +1300,35 @@ test("weather easter egg compares the visitor's sky with Marseille", async ({
     "better",
   );
   await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.locator("main").click({ position: { x: 5, y: 5 } });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await page.keyboard.press("Escape");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  // A sidebar link clicked while open still navigates, and the egg closes.
+  await button.click();
+  await expect(page.locator(".sidebar-brand-row")).toBeHidden();
+  await page
+    .getByRole("navigation", { name: "Navigation principale" })
+    .getByRole("link", { name: "Contact", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/contact\/?$/);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".sidebar-brand-row")).toBeVisible();
+  // Back then Forward doesn't bring it back.
+  await button.click();
+  await page.goBack();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/contact\/?$/);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  // Folding from the open weather keeps focus on the sidebar toggle.
+  await button.click();
+  await button.focus();
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(page.locator("#sidebar-toggle")).toBeFocused();
   await expect(button).toHaveAttribute("aria-expanded", "false");
 });
 test("weather easter egg waits for a slow location before judging", async ({
