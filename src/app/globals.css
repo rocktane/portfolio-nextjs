@@ -371,9 +371,24 @@ input:focus-visible {
   min-width: 0;
 }
 .weather-city {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   font-size: 12px;
   line-height: 19px;
   font-weight: 700;
+}
+.weather-city-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.weather-location-icon {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  color: var(--secondary);
 }
 .weather-condition {
   color: var(--secondary);
