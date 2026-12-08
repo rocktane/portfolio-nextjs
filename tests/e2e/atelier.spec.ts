@@ -1331,7 +1331,25 @@ test("weather easter egg compares the visitor's sky with Marseille", async ({
   await expect(page.locator("#sidebar-toggle")).toBeFocused();
   await expect(button).toHaveAttribute("aria-expanded", "false");
 });
-test("weather easter egg waits for a slow location before judging", async ({
+test("no weather easter egg for visitors already in Marseille", async ({
+  page,
+}) => {
+  await page.route("**/api/location", (route) =>
+    route.fulfill({
+      json: { city: "Aubagne", latitude: 43.29, longitude: 5.57 },
+    }),
+  );
+  await page.goto("/");
+  const egg = page.locator(".sidebar-weather .weather-egg");
+  await expect(egg.locator(".weather-city")).toHaveText("Aubagne");
+  await expect(egg).toContainText("18°");
+  await expect(egg.locator("button")).toHaveCount(0);
+  await expect(egg.locator(".weather-egg-panel")).toHaveCount(0);
+  await egg.locator(".marseille-weather").click();
+  await expect(egg).not.toHaveAttribute("data-open");
+  await expect(page.locator(".sidebar-brand-row")).toBeVisible();
+});
+test("weather easter egg waits for a slow location before opening", async ({
   page,
 }) => {
   let release = () => {};
@@ -1353,11 +1371,14 @@ test("weather easter egg waits for a slow location before judging", async ({
   });
   await page.goto("/");
   const egg = page.locator(".sidebar-weather .weather-egg");
+  // No egg until we know the visitor isn't in Marseille already.
+  await expect(egg.locator(".marseille-weather")).toBeVisible();
+  await expect(egg.locator("button")).toHaveCount(0);
+  await egg.locator(".marseille-weather").click();
+  await expect(page.locator(".sidebar-brand-row")).toBeVisible();
+  release();
   await egg.locator("button.marseille-weather").click();
   const home = egg.locator(".weather-home");
-  await expect(home).toContainText("Chargement…");
-  await expect(home.locator(".weather-sticker")).toHaveCount(0);
-  release();
   await expect(home.locator(".weather-sticker")).toHaveAttribute(
     "data-mood",
     "better",

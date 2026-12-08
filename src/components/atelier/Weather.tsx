@@ -84,6 +84,10 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
       try {
         place = await locate(controller.signal);
         city = place.city;
+        // Publish the place before the weather: the easter egg waits on it.
+        const located = place;
+        if (!disposed)
+          setValue((value) => ({ ...value, city, location: located }));
         const response = await fetch(weatherUrl(place), {
           signal: controller.signal,
           credentials: "omit",
@@ -216,20 +220,17 @@ function fetchHomeWeather() {
   });
   return promise;
 }
-type StickerMood = HomeVerdict | "neighbour";
-const stickerLabels: Record<StickerMood, string> = {
+const stickerLabels: Record<HomeVerdict, string> = {
   better: "Il fait meilleur chez moi",
   same: "Match nul, ou presque",
   worse: "Pour une fois, il fait meilleur chez vous",
-  neighbour: "On partage le même ciel",
 };
-const stickerFills: Record<StickerMood, string> = {
+const stickerFills: Record<HomeVerdict, string> = {
   better: "#f3c35b",
   same: "#e9d9b6",
   worse: "#a9c0d3",
-  neighbour: "#f3c35b",
 };
-function WeatherSticker({ mood }: { mood: StickerMood }) {
+function WeatherSticker({ mood }: { mood: HomeVerdict }) {
   return (
     <svg
       className="weather-sticker"
@@ -251,15 +252,13 @@ function WeatherSticker({ mood }: { mood: StickerMood }) {
           <path d="M13 22a7.5 7.5 0 0 0 14 0M13.5 16.5q1.5-2 3 0M23.5 16.5q1.5-2 3 0" />
         ) : mood === "worse" ? (
           <path d="M13.5 27a7.5 7.5 0 0 1 13 0" />
-        ) : mood === "same" ? (
-          <path d="M14 25q3-2 6 0t6 0" />
         ) : (
-          <path d="M13 22a7.5 7.5 0 0 0 14 0M13.5 16.5h3.5" />
+          <path d="M14 25q3-2 6 0t6 0" />
         )}
       </g>
       {mood !== "better" && (
         <g fill="#193e32">
-          {mood !== "neighbour" && <circle cx="15" cy="17" r="1.1" />}
+          <circle cx="15" cy="17" r="1.1" />
           <circle cx="25" cy="17" r="1.1" />
         </g>
       )}
@@ -269,20 +268,15 @@ function WeatherSticker({ mood }: { mood: StickerMood }) {
     </svg>
   );
 }
+/** Only rendered once the visitor is located outside Marseille. */
 function HomeCard({
   open,
   visitor,
-  location,
-  locating,
 }: {
   open: boolean;
   visitor: CurrentWeather | null;
-  location: VisitorLocation | null;
-  locating: boolean;
 }) {
-  const neighbour =
-    !!location && distanceKm(location, HOME_LOCATION) < SAME_CITY_KM;
-  const needsHome = open && !!location && !neighbour;
+  const needsHome = open;
   const [home, setHome] = useState<{
     weather: CurrentWeather | null;
     loading: boolean;
@@ -303,16 +297,12 @@ function HomeCard({
       clearInterval(interval);
     };
   }, [needsHome]);
-  const pending = !location ? locating : !neighbour && home.loading;
-  const weather = neighbour ? visitor : home.weather;
+  const pending = home.loading;
+  const weather = home.weather;
   const condition = weather
     ? weatherCondition(weather.code, weather.isDay)
     : null;
-  const mood: StickerMood | null = neighbour
-    ? "neighbour"
-    : visitor && weather
-      ? compareWithHome(visitor, weather)
-      : null;
+  const mood = visitor && weather ? compareWithHome(visitor, weather) : null;
   return (
     <div className="weather-home">
       <span className="weather-symbol">
@@ -361,7 +351,10 @@ export function MarseilleWeather() {
     setLastPath(pathname);
     setOpenPath(null);
   }
-  const open = openPath === pathname;
+  // Visitors already in Marseille have nothing to compare: no easter egg,
+  // and none either until we know where the visitor is.
+  const local = !location || distanceKm(location, HOME_LOCATION) < SAME_CITY_KM;
+  const open = openPath === pathname && !local;
   const [opened, setOpened] = useState(false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -407,14 +400,51 @@ export function MarseilleWeather() {
     : loading
       ? `${city} : chargement de la météo, Open-Meteo.`
       : `${city} : météo indisponible. Open-Meteo.`;
+  const state = weather ? "current" : loading ? "loading" : "unavailable";
+  const reading = (
+    <>
+      <span className="weather-symbol">
+        <WeatherIcon
+          symbol={condition?.symbol ?? "cloud"}
+          isDay={weather?.isDay}
+        />
+      </span>
+      <span className="weather-copy">
+        <span className="weather-city">
+          <LocationIcon />
+          <span className="weather-city-name">{city}</span>
+        </span>
+        <span className="weather-condition">
+          {condition?.label ?? (loading ? "Chargement…" : "Météo indisponible")}
+        </span>
+      </span>
+      {weather ? (
+        <strong>
+          {Math.round(weather.temperature)}°<span className="sr-only">C</span>
+        </strong>
+      ) : null}
+    </>
+  );
+  if (local)
+    return (
+      <div className="weather-egg">
+        <div
+          className="marseille-weather"
+          data-weather-state={state}
+          role="img"
+          title={label}
+          aria-label={label}
+        >
+          {reading}
+        </div>
+      </div>
+    );
   return (
     <div ref={root} className="weather-egg" data-open={open || undefined}>
       <button
         type="button"
         className="marseille-weather"
-        data-weather-state={
-          weather ? "current" : loading ? "loading" : "unavailable"
-        }
+        data-weather-state={state}
         aria-expanded={open}
         aria-controls={panelId}
         title={label}
@@ -424,27 +454,7 @@ export function MarseilleWeather() {
           setOpened(true);
         }}
       >
-        <span className="weather-symbol">
-          <WeatherIcon
-            symbol={condition?.symbol ?? "cloud"}
-            isDay={weather?.isDay}
-          />
-        </span>
-        <span className="weather-copy">
-          <span className="weather-city">
-            <LocationIcon />
-            <span className="weather-city-name">{city}</span>
-          </span>
-          <span className="weather-condition">
-            {condition?.label ??
-              (loading ? "Chargement…" : "Météo indisponible")}
-          </span>
-        </span>
-        {weather ? (
-          <strong>
-            {Math.round(weather.temperature)}°<span className="sr-only">C</span>
-          </strong>
-        ) : null}
+        {reading}
       </button>
       <div
         className="weather-egg-panel"
@@ -456,14 +466,7 @@ export function MarseilleWeather() {
           <div className="weather-vs" aria-hidden="true">
             <span>vs</span>
           </div>
-          {opened && (
-            <HomeCard
-              open={open}
-              visitor={weather}
-              location={location}
-              locating={loading}
-            />
-          )}
+          {opened && <HomeCard open={open} visitor={weather} />}
         </div>
       </div>
     </div>
