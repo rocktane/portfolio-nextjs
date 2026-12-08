@@ -170,9 +170,14 @@ async function pointIn(page: Page, code: string): Promise<[number, number]> {
   }, code);
 }
 
-async function mockCountries(page: Page) {
+// Pays de petite audience, pour dépasser le classement de huit pays et
+// avoir des pays trop petits pour l'atlas simplifié (Singapour, Hong Kong).
+const SMALL_AUDIENCE = { SG: 2, HK: 1, ES: 1, IT: 1, BE: 1, CH: 1, GB: 1, JP: 1, BR: 0 };
+
+async function mockCountries(page: Page, failDays?: number) {
   await page.route("https://visites.23o.dev/visitors**", async (route) => {
     const days = Number(new URL(route.request().url()).searchParams.get("days"));
+    if (days === failDays) return route.fulfill({ status: 503, body: "{}" });
     const k = days === 7 ? 1 : 2;
     await route.fulfill({
       contentType: "application/json",
@@ -184,11 +189,15 @@ async function mockCountries(page: Page) {
         sites: [
           { id: "portfolio", name: "Portfolio", domain: "yohangouiran.com", visitors: 20 * k, series: Array(days).fill(0), countries: { FR: 12 * k, DE: 3 } },
           { id: "betterview", name: "BetterView", domain: "betterview.photos", visitors: 30 * k, series: Array(days).fill(0), countries: { US: 20 * k, FR: 4 } },
+          { id: "akolyt", name: "akolyt", domain: "akolyt.fr", visitors: 9, series: Array(days).fill(0), countries: SMALL_AUDIENCE },
         ],
       }),
     });
   });
 }
+
+const panelHeight = async (page: Page) =>
+  (await page.locator(".stats-panel").boundingBox())!.height;
 
 test("stats page switches to a world map with per-country detail on hover", async ({
   page,
@@ -197,16 +206,13 @@ test("stats page switches to a world map with per-country detail on hover", asyn
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/statistiques");
   await expect(page.locator(".stats-legend-value").first()).toBeVisible();
-  const height = async () =>
-    (await page.locator(".stats-panel").boundingBox())!.height;
-  const graphHeight = await height();
+  const graphHeight = await panelHeight(page);
   await page.getByRole("button", { name: "Carte" }).click();
   await expect(page.getByRole("button", { name: "Carte" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".stats-chart")).toBeHidden();
-  await expect(page.locator(".stats-map")).toBeVisible();
+  await expect(page.locator('.stats-map-hit[data-code="FR"]')).toHaveCount(1);
   // Même hauteur que le graphique : pas de saut de page en changeant de vue.
-  expect(Math.abs((await height()) - graphHeight)).toBeLessThan(1);
-  await expect(page.locator(".stats-map-hit")).toHaveCount(3);
+  expect(Math.abs((await panelHeight(page)) - graphHeight)).toBeLessThan(1);
 
   // Survol d'un pays : total et détail par site.
   await page.mouse.move(...(await pointIn(page, "FR")));
@@ -221,8 +227,22 @@ test("stats page switches to a world map with per-country detail on hover", asyn
   await expect(tip).toContainText("Brésil");
   await expect(tip).toContainText("Aucun visiteur");
 
+  // Au-dessus de l'océan, plus de bulle ni de pays entouré.
+  const ocean = (await page.locator(".stats-map > svg").boundingBox())!;
+  await page.mouse.move(ocean.x + ocean.width * 0.3, ocean.y + ocean.height * 0.62);
+  await expect(tip).toHaveCount(0);
+  await expect(page.locator(".stats-map .is-active")).toHaveCount(0);
+
+  // Un petit pays absent de l'atlas simplifié est signalé par un point.
+  const singapore = page.locator('.stats-map-dot[data-code="SG"]');
+  await singapore.hover();
+  await expect(tip).toContainText("Singapour");
+  await expect(tip).toContainText("2 visiteurs");
+
   // Classement des pays, qui suit la période.
   const list = page.locator(".stats-countries li[tabindex]");
+  await expect(list).toHaveCount(8);
+  await expect(page.locator(".stats-countries-more")).toHaveText("+ 3 autres pays");
   await expect(list.first()).toContainText("États-Unis40");
   await page.getByRole("button", { name: "7 j" }).click();
   await expect(list.first()).toContainText("États-Unis20");
@@ -231,8 +251,81 @@ test("stats page switches to a world map with per-country detail on hover", asyn
   await expect(page.locator('.stats-map path.is-active[data-code="FR"]')).toHaveCount(1);
 
   await page.getByRole("button", { name: "Graphique" }).click();
-  await expect(page.locator(".stats-series path")).toHaveCount(2);
+  await expect(page.locator(".stats-series path")).toHaveCount(3);
   await expect(page.locator(".stats-map")).toBeHidden();
+});
+
+test("every country with visitors can be inspected from the keyboard", async ({ page }) => {
+  await mockCountries(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/statistiques");
+  await page.getByRole("button", { name: "Carte" }).click();
+  const marks = page.locator(".stats-map-focus");
+  // Onze pays ont des visiteurs, y compris hors du classement (Japon).
+  await expect(marks).toHaveCount(11);
+  const japan = page.getByRole("img", { name: "Japon : 1 visiteur" });
+  await japan.focus();
+  const tip = page.locator(".stats-map-tooltip");
+  await expect(tip).toContainText("Japon");
+  await expect(tip).toContainText("akolyt");
+  await expect(page.locator('.stats-map path.is-active[data-code="JP"]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+});
+
+test("a failed map download can be retried", async ({ page }) => {
+  await mockCountries(page);
+  let blocked = 0;
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    // Le module des tracés est le seul à contenir les données des pays.
+    if (body.includes('code:"SG"') && blocked++ === 0) return route.abort();
+    await route.fulfill({ response, body });
+  });
+  await page.goto("/statistiques");
+  await page.getByRole("button", { name: "Carte" }).click();
+  await expect(page.getByText("La carte n’a pas pu être chargée.")).toBeVisible();
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator('.stats-map-hit[data-code="FR"]')).toHaveCount(1);
+  await expect(page.locator(".stats-map")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByRole("button", { name: "Carte" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("an unavailable period keeps the map in place", async ({ page }) => {
+  await mockCountries(page, 90);
+  await page.goto("/statistiques");
+  await page.getByRole("button", { name: "Carte" }).click();
+  const svg = page.locator(".stats-map > svg");
+  await expect(svg).toBeVisible();
+  await svg.evaluate((el) => ((el as unknown as { kept: boolean }).kept = true));
+  await page.getByRole("button", { name: "90 j" }).click();
+  await expect(page.getByText("Statistiques indisponibles pour le moment.")).toBeVisible();
+  await page.getByRole("button", { name: "30 j" }).click();
+  await expect(svg).toBeVisible();
+  expect(await svg.evaluate((el) => (el as unknown as { kept?: boolean }).kept)).toBe(true);
+});
+
+test("the map never changes the page height on a narrow phone", async ({ page }) => {
+  await mockCountries(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/statistiques");
+  await expect(page.locator(".stats-legend-value").first()).toBeVisible();
+  await expect(page.locator(".stats-countries li[tabindex]")).toHaveCount(8);
+  const before = await panelHeight(page);
+  await page.getByRole("button", { name: "Carte" }).click();
+  await expect(page.locator('.stats-map-hit[data-code="FR"]')).toHaveCount(1);
+  expect(Math.abs((await panelHeight(page)) - before)).toBeLessThan(1);
+
+  // La fiche d'un pays du classement reste dans l'écran.
+  const items = page.locator(".stats-countries li[tabindex]");
+  for (let i = 0; i < 8; i++) {
+    await items.nth(i).focus();
+    const card = (await items.nth(i).locator(".stats-country-card").boundingBox())!;
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x + card.width).toBeLessThanOrEqual(320);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test.describe("on a touch screen", () => {
@@ -242,7 +335,7 @@ test.describe("on a touch screen", () => {
     await mockCountries(page);
     await page.goto("/statistiques");
     await page.getByRole("button", { name: "Carte" }).tap();
-    await expect(page.locator(".stats-map-hit")).toHaveCount(3);
+    await expect(page.locator('.stats-map-hit[data-code="FR"]')).toHaveCount(1);
     const tip = page.locator(".stats-map-tooltip");
 
     await page.touchscreen.tap(...(await pointIn(page, "US")));
@@ -259,5 +352,23 @@ test.describe("on a touch screen", () => {
     const title = (await page.locator(".stats-total").boundingBox())!;
     await page.touchscreen.tap(title.x + 10, title.y + 10);
     await expect(tip).toHaveCount(0);
+  });
+
+  test("scrolling from the map does not pin a country", async ({ page }) => {
+    await mockCountries(page);
+    await page.goto("/statistiques");
+    await page.getByRole("button", { name: "Carte" }).tap();
+    await expect(page.locator('.stats-map-hit[data-code="FR"]')).toHaveCount(1);
+    const [x, y] = await pointIn(page, "BR");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.synthesizeScrollGesture", {
+      x: Math.round(x),
+      y: Math.round(y),
+      yDistance: -120,
+      gestureSourceType: "touch",
+      speed: 600,
+    });
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect(page.locator(".stats-map-tooltip")).toHaveCount(0);
   });
 });

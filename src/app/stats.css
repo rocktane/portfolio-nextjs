@@ -319,7 +319,37 @@
   touch-action: pan-y;
   animation: stats-fade-in 0.4s ease-out;
 }
-.stats-map path {
+.stats-map-focus {
+  fill: transparent;
+  pointer-events: none;
+  stroke: none !important;
+  outline: none;
+}
+.stats-map-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  background: var(--placeholder);
+  color: var(--secondary);
+  font-size: 14px;
+}
+.stats-map-error button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: 600 13px Manrope, sans-serif;
+  cursor: pointer;
+}
+.stats-map-error button:hover { background: var(--hover); }
+.stats-map path,
+.stats-map circle {
   stroke: var(--card);
   stroke-width: 0.6;
   stroke-linejoin: round;
@@ -342,7 +372,13 @@
   );
   cursor: pointer;
 }
-.stats-map path.is-active {
+.stats-map .stats-map-dot {
+  stroke-width: 1;
+}
+.stats-view.stats-chart-empty {
+  display: grid;
+}
+.stats-map .is-active {
   stroke: var(--ink);
   stroke-width: 1.2;
 }
@@ -474,6 +510,10 @@
   .stats-controls { width: 100%; }
   .stats-controls > .stats-range { width: 100%; }
   .stats-countries li { padding: 6px 8px; }
+  /* Fiche d'un pays du classement : alignée sur la liste, jamais hors écran. */
+  .stats-countries { position: relative; }
+  .stats-countries li { position: static; }
+  .stats-country-card { right: 0; max-width: 100%; }
   .stats-map-tooltip { min-width: 150px; }
 }
 @media (prefers-reduced-motion: reduce) {

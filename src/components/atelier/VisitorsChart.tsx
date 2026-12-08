@@ -27,7 +27,7 @@ import {
   type RangeDays,
   type VisitorsResponse,
 } from "@/lib/visitors";
-import WorldMap from "./WorldMap";
+import WorldMap, { REOPEN_MAP_KEY } from "./WorldMap";
 
 const PAD = { top: 16, right: 16, bottom: 30, left: 40 };
 const DURATION = 650;
@@ -172,8 +172,12 @@ type Result = VisitorsResponse | "error";
 export default function VisitorsChart() {
   const [days, setDays] = useState<RangeDays>(30);
   const [view, setView] = useState<View>("curves");
-  // La carte n'est chargée qu'à sa première ouverture, puis reste en place.
-  const [mapOpened, setMapOpened] = useState(false);
+  // Rechargement demandé par la carte après un échec : on la rouvre.
+  useEffect(() => {
+    if (sessionStorage.getItem(REOPEN_MAP_KEY) !== "1") return;
+    sessionStorage.removeItem(REOPEN_MAP_KEY);
+    setView("map"); // eslint-disable-line react-hooks/set-state-in-effect -- état lu côté navigateur seulement
+  }, []);
   // Toutes les périodes sont chargées dès l'arrivée : changer de période est instantané.
   const [results, setResults] = useState<Partial<Record<RangeDays, Result>>>(
     {},
@@ -206,6 +210,7 @@ export default function VisitorsChart() {
   const result = warm ? results[days] : undefined;
   const data = result && result !== "error" ? result : null;
   const chart = useMemo(() => (data ? toChartData(data) : null), [data]);
+  const failed = result === "error" && !chart;
   const countries = useMemo(() => (data ? toCountryData(data) : null), [data]);
   const index =
     chart && active !== null ? Math.min(active, chart.points.length - 1) : null;
@@ -241,7 +246,6 @@ export default function VisitorsChart() {
                 onClick={() => {
                   setView(v.id);
                   setActive(null);
-                  if (v.id === "map") setMapOpened(true);
                 }}
               >
                 {v.label}
@@ -278,81 +282,80 @@ export default function VisitorsChart() {
           </div>
         </div>
       </div>
-      {result === "error" && !chart ? (
-        <div className="stats-chart stats-chart-empty" role="status">
-          Statistiques indisponibles pour le moment.
-        </div>
-      ) : (
-        // Les deux vues occupent la même case : la carte a toujours la hauteur
-        // du graphique, la page ne bouge pas quand on passe de l'une à l'autre.
-        <div className="stats-views">
-          <div
-            className="stats-view"
-            data-active={view === "curves"}
-            inert={view !== "curves"}
-          >
-            <Chart
-              chart={chart}
-              active={index}
-              onActive={setActive}
-              label={`Visiteurs par site, ${rangeLabel}`}
-            />
-            {/* Mêmes éléments pendant le chargement et après : seuls les chiffres
-              (inconnus) passent du skeleton à leur valeur. */}
-            <ul className="stats-legend">
-              {(
-                (chart?.sites ?? WANDER_SITES) as {
-                  id: string;
-                  name: string;
-                  slot: number;
-                  visitors?: number;
-                  domain?: string;
-                }[]
-              ).map((site) => (
-                <li key={site.id} data-slot={site.slot}>
-                  <span className="stats-legend-name">{site.name}</span>
-                  {site.visitors !== undefined ? (
-                    <span className="stats-legend-value">
-                      <AnimatedNumber value={site.visitors} from={0} />
-                      <span className="sr-only"> visiteurs</span>
-                    </span>
-                  ) : (
-                    <span
-                      className="stats-skeleton stats-skeleton-value"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="stats-legend-line" aria-hidden="true" />
-                  {site.domain && (
-                    <div className="stats-legend-card">
-                      <strong>{site.name}</strong>
-                      <a
-                        href={`https://${site.domain}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {site.domain} ↗
-                      </a>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+      {/* Les vues occupent la même case, toujours montées : la plus haute fixe
+          la hauteur de toutes, la page ne bouge pas quand on change de vue ou
+          qu'une période est indisponible. */}
+      <div className="stats-views">
+        {failed && (
+          <div className="stats-view stats-chart-empty" role="status">
+            Statistiques indisponibles pour le moment.
           </div>
-          {mapOpened && (
-            <div
-              className="stats-view"
-              data-active={view === "map"}
-              inert={view !== "map"}
-            >
-              <WorldMap
-                countries={countries}
-                label={`Visiteurs par pays, tous sites confondus, ${rangeLabel}`}
-              />
-            </div>
-          )}
+        )}
+        <div
+          className="stats-view"
+          data-active={!failed && view === "curves"}
+          inert={failed || view !== "curves"}
+        >
+          <Chart
+            chart={chart}
+            active={index}
+            onActive={setActive}
+            label={`Visiteurs par site, ${rangeLabel}`}
+          />
+          {/* Mêmes éléments pendant le chargement et après : seuls les chiffres
+              (inconnus) passent du skeleton à leur valeur. */}
+          <ul className="stats-legend">
+            {(
+              (chart?.sites ?? WANDER_SITES) as {
+                id: string;
+                name: string;
+                slot: number;
+                visitors?: number;
+                domain?: string;
+              }[]
+            ).map((site) => (
+              <li key={site.id} data-slot={site.slot}>
+                <span className="stats-legend-name">{site.name}</span>
+                {site.visitors !== undefined ? (
+                  <span className="stats-legend-value">
+                    <AnimatedNumber value={site.visitors} from={0} />
+                    <span className="sr-only"> visiteurs</span>
+                  </span>
+                ) : (
+                  <span
+                    className="stats-skeleton stats-skeleton-value"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="stats-legend-line" aria-hidden="true" />
+                {site.domain && (
+                  <div className="stats-legend-card">
+                    <strong>{site.name}</strong>
+                    <a
+                      href={`https://${site.domain}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {site.domain} ↗
+                    </a>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
-      )}
+        <div
+          className="stats-view"
+          data-active={!failed && view === "map"}
+          inert={failed || view !== "map"}
+        >
+          <WorldMap
+            countries={countries}
+            label={`Visiteurs par pays, tous sites confondus, ${rangeLabel}`}
+            active={!failed && view === "map"}
+          />
+        </div>
+      </div>
       {data?.unavailable?.length ? (
         <p className="stats-note">
           Données momentanément indisponibles pour :{" "}

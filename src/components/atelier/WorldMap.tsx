@@ -5,6 +5,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
   type PointerEvent,
 } from "react";
 import {
@@ -18,6 +20,9 @@ type Shapes = typeof import("@/data/world-map");
 // Tracés chargés à la première ouverture de la carte, puis gardés.
 let shapesPromise: Promise<Shapes> | null = null;
 const loadShapes = () => (shapesPromise ??= import("@/data/world-map"));
+// Après un échec, le navigateur garde le module en erreur : on recharge la
+// page, qui rouvre directement la carte.
+export const REOPEN_MAP_KEY = "stats-reopen-map";
 
 const LIST_SIZE = 8;
 
@@ -54,21 +59,57 @@ function CountryDetail({
   );
 }
 
+// Pays visé par un élément de la carte (tracé ou point), s'il y en a un.
+const codeAt = (target: EventTarget | null) =>
+  target instanceof Element
+    ? (target.closest<SVGElement>("[data-code]")?.dataset.code ?? null)
+    : null;
+
+// Pays sous le pointeur. Au doigt, Chrome peut attribuer l'appui au fond de la
+// carte (correction de la zone touchée) : on cherche alors le pays sous le point.
+const codeUnder = (event: PointerEvent) =>
+  codeAt(event.target) ??
+  codeAt(
+    document
+      .elementsFromPoint(event.clientX, event.clientY)
+      .find((el) => el.closest(".stats-map") && codeAt(el)) ?? null,
+  );
+
+type Hover = {
+  code: string;
+  x: number;
+  y: number;
+  shift: string;
+  // Touché du doigt (ou au stylet) : la bulle reste affichée jusqu'à un appui
+  // sur un autre pays ou en dehors de la carte.
+  pinned: boolean;
+};
+
 export default function WorldMap({
   countries,
   label,
+  active,
 }: {
   countries: CountryVisitors[] | null;
   label: string;
+  // Vue affichée : les tracés ne sont chargés qu'à la première ouverture.
+  active: boolean;
 }) {
+  const [wanted, setWanted] = useState(active);
+  if (active && !wanted) setWanted(true);
   const [shapes, setShapes] = useState<Shapes | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if (!wanted) return;
     let live = true;
-    loadShapes().then((s) => live && setShapes(s));
+    loadShapes().then(
+      (s) => live && setShapes(s),
+      () => live && setFailed(true),
+    );
     return () => {
       live = false;
     };
-  }, []);
+  }, [wanted]);
 
   const byCode = useMemo(
     () => new Map((countries ?? []).map((c) => [c.code, c])),
@@ -76,41 +117,30 @@ export default function WorldMap({
   );
   const max = countries?.[0]?.total ?? 0;
   const box = useRef<HTMLDivElement>(null);
-  // Pays survolé sur la carte, avec la position du pointeur dans le cadre.
-  // `pinned` : touché du doigt (ou au stylet), la bulle reste affichée jusqu'à
-  // un appui sur un autre pays ou en dehors de la carte.
-  const [hover, setHover] = useState<{
-    code: string;
-    x: number;
-    y: number;
-    shift: string;
-    pinned: boolean;
-  } | null>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const [hover, setHover] = useState<Hover | null>(null);
+  // Vue masquée : plus de bulle.
+  if (!active && hover) setHover(null);
+  // Pays mis en avant depuis le classement.
+  const [focus, setFocus] = useState<string | null>(null);
+  const highlighted = hover?.code ?? focus;
+
   const pinned = hover?.pinned ?? false;
   useEffect(() => {
     if (!pinned) return;
     const dismiss = (event: globalThis.PointerEvent) => {
-      const target = event.target as Element | null;
-      const onCountry =
-        target instanceof SVGPathElement &&
-        target.hasAttribute("data-code") &&
-        box.current?.contains(target);
-      if (!onCountry) setHover(null);
+      const target = event.target as Node | null;
+      if (!(codeAt(target) && box.current?.contains(target))) setHover(null);
     };
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [pinned]);
-  // Pays mis en avant depuis la liste.
-  const [focus, setFocus] = useState<string | null>(null);
-  const highlighted = hover?.code ?? focus;
 
-  const track = (code: string, event: PointerEvent) => {
+  // Place la bulle près du point (x, y) du cadre : à côté, du côté où il reste
+  // de la place ; sur une carte étroite (téléphone), au-dessous ou au-dessus.
+  const place = (code: string, x: number, y: number, pinned: boolean) => {
     const rect = box.current?.getBoundingClientRect();
     if (!rect) return;
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    // À côté du pointeur, du côté où il reste de la place ; sur une carte
-    // étroite (téléphone), au-dessous ou au-dessus pour ne pas la couvrir.
     const narrow = rect.width < 520;
     const dx = narrow
       ? "-50%"
@@ -127,36 +157,96 @@ export default function WorldMap({
       x: narrow ? rect.width / 2 : x,
       y,
       shift: `${dx} ${dy}`,
-      pinned: event.pointerType !== "mouse",
+      pinned,
     });
   };
+  const placeAtPointer = (code: string, event: PointerEvent) => {
+    const rect = box.current?.getBoundingClientRect();
+    if (rect)
+      place(
+        code,
+        event.clientX - rect.left,
+        event.clientY - rect.top,
+        event.pointerType !== "mouse",
+      );
+  };
 
-  const loading = !shapes || !countries;
+  // Souris : la bulle suit le pointeur et disparaît hors des pays.
+  const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const code = codeAt(event.target);
+    if (code) placeAtPointer(code, event);
+    else setHover(null);
+  };
+  // Doigt : la bulle s'ouvre à la fin d'un appui (un glissement pour faire
+  // défiler la page se termine en pointercancel et ne change rien).
+  const onPointerUp = (event: PointerEvent<SVGSVGElement>) => {
+    if (event.pointerType === "mouse") return;
+    const code = codeUnder(event);
+    if (code) placeAtPointer(code, event);
+    else setHover(null);
+  };
+  // Clavier : chaque pays ayant des visiteurs se parcourt avec Tab.
+  const onFocus = (event: FocusEvent<SVGSVGElement>) => {
+    const code = codeAt(event.target);
+    const shape = shapes?.WORLD_COUNTRIES.find((s) => s.code === code);
+    const matrix = svg.current?.getScreenCTM();
+    const rect = box.current?.getBoundingClientRect();
+    if (!code || !shape || !matrix || !rect) return;
+    const point = new DOMPoint(shape.c[0], shape.c[1]).matrixTransform(matrix);
+    place(code, point.x - rect.left, point.y - rect.top, false);
+  };
+  const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
+    if (event.key === "Escape") setHover(null);
+  };
+
+  const loading = !countries;
   const listed = countries?.slice(0, LIST_SIZE) ?? [];
   const others = (countries?.length ?? 0) - listed.length;
+  // Un seul élément focalisable par pays (Chypre a deux tracés).
+  const focusable = new Set<string>();
 
   return (
     <>
       <div
         className="stats-map"
         ref={box}
-        aria-busy={loading}
+        aria-busy={!shapes && !failed}
         onPointerLeave={(event) => {
-          // Au doigt, lever le doigt « quitte » aussi la carte : on garde la bulle.
-          if (event.pointerType === "mouse") setHover(null);
+          if (event.pointerType === "mouse" && !pinned) setHover(null);
         }}
       >
-        {loading && (
+        {!shapes && !failed && (
           <span className="sr-only" role="status">
             Chargement de la carte…
           </span>
         )}
+        {failed && !shapes && (
+          <div className="stats-map-error" role="status">
+            La carte n’a pas pu être chargée.
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.setItem(REOPEN_MAP_KEY, "1");
+                location.reload();
+              }}
+            >
+              Réessayer
+            </button>
+          </div>
+        )}
         {shapes && (
           <svg
+            ref={svg}
             viewBox={`0 0 ${shapes.WORLD_WIDTH} ${shapes.WORLD_HEIGHT}`}
             preserveAspectRatio="xMidYMid meet"
-            role="img"
+            role="group"
             aria-label={label}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onFocus={onFocus}
+            onBlur={() => !pinned && setHover(null)}
+            onKeyDown={onKeyDown}
           >
             {shapes.WORLD_COUNTRIES.map(({ code, d }, i) => {
               const country = byCode.get(code);
@@ -176,10 +266,46 @@ export default function WorldMap({
                         } as CSSProperties)
                       : undefined
                   }
-                  onPointerMove={(event) => {
-                    if (event.pointerType === "mouse") track(code, event);
-                  }}
-                  onPointerDown={(event) => track(code, event)}
+                />
+              );
+            })}
+            {/* Pays trop petits pour être visés (Singapour, Malte…) : un point. */}
+            {shapes.WORLD_COUNTRIES.map(({ code, c, small }, i) =>
+              small && byCode.has(code) ? (
+                <circle
+                  key={`dot-${i}`}
+                  cx={c[0]}
+                  cy={c[1]}
+                  r={3.5}
+                  data-code={code}
+                  className={
+                    "stats-map-hit stats-map-dot" +
+                    (highlighted === code ? " is-active" : "")
+                  }
+                  style={
+                    {
+                      "--shade": `${Math.round(25 + countryShade(byCode.get(code)!.total, max) * 75)}%`,
+                    } as CSSProperties
+                  }
+                />
+              ) : null,
+            )}
+            {/* Accès clavier : un repère invisible par pays ayant des visiteurs. */}
+            {shapes.WORLD_COUNTRIES.map(({ code, c }) => {
+              const country = byCode.get(code);
+              if (!country || focusable.has(code)) return null;
+              focusable.add(code);
+              return (
+                <circle
+                  key={`focus-${code}`}
+                  cx={c[0]}
+                  cy={c[1]}
+                  r={0.5}
+                  data-code={code}
+                  className="stats-map-focus"
+                  tabIndex={0}
+                  role="img"
+                  aria-label={`${countryName(code)} : ${formatNumber(country.total)} visiteur${country.total > 1 ? "s" : ""}`}
                 />
               );
             })}
