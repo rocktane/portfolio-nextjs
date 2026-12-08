@@ -2623,7 +2623,13 @@ button.marseille-weather:focus-visible {
     .atelier-sidebar:has(.sidebar-weather .weather-egg[data-open])
     .sidebar-brand-row {
     opacity: 0;
+    /* Hidden from Tab too, once it has faded out. */
+    visibility: hidden;
     pointer-events: none;
+    transition:
+      opacity 0.3s ease,
+      visibility 0s 0.3s,
+      translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   :root:not([data-sidebar="collapsed"])
     .atelier-sidebar:has(.sidebar-weather .weather-egg[data-open])

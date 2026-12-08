@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import {
   compareWithHome,
   DEFAULT_LOCATION,
@@ -351,22 +352,37 @@ export function MarseilleWeather() {
     city: detectedCity,
     location,
   } = useContext(WeatherContext);
-  const [open, setOpen] = useState(false);
+  // Tied to the page it was opened on, so navigating closes it.
+  const pathname = usePathname();
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
   const [opened, setOpened] = useState(false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    // "click", not "pointerdown": the sidebar slides back down on close, and
+    // closing before the click lands would move links out from under it.
+    const close = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpenPath(null);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setOpenPath(null);
     };
-    document.addEventListener("pointerdown", close);
+    // Folding the sidebar hides the widget: close rather than reopen later.
+    const folded = new MutationObserver(() => {
+      if (document.documentElement.dataset.sidebar === "collapsed")
+        setOpenPath(null);
+    });
+    folded.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-sidebar"],
+    });
+    document.addEventListener("click", close);
     document.addEventListener("keydown", escape);
     return () => {
-      document.removeEventListener("pointerdown", close);
+      folded.disconnect();
+      document.removeEventListener("click", close);
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
@@ -398,7 +414,7 @@ export function MarseilleWeather() {
         title={label}
         aria-label={label}
         onClick={() => {
-          setOpen((value) => !value);
+          setOpenPath(open ? null : pathname);
           setOpened(true);
         }}
       >

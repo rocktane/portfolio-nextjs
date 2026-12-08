@@ -1308,6 +1308,16 @@ test("weather easter egg compares the visitor's sky with Marseille", async ({
   await button.click();
   await page.keyboard.press("Escape");
   await expect(button).toHaveAttribute("aria-expanded", "false");
+  // A sidebar link clicked while open still navigates, and the egg closes.
+  await button.click();
+  await expect(page.locator(".sidebar-brand-row")).toBeHidden();
+  await page
+    .getByRole("navigation", { name: "Navigation principale" })
+    .getByRole("link", { name: "Contact", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/contact\/?$/);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".sidebar-brand-row")).toBeVisible();
 });
 test("weather easter egg waits for a slow location before judging", async ({
   page,
