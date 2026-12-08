@@ -14,9 +14,11 @@ const DEV_VISITORS: Record<string, VisitorLocation> = {
 };
 
 export function GET(request: NextRequest) {
+  const visitor = request.nextUrl.searchParams.get("visiteur") ?? "";
   const devVisitor =
-    process.env.NODE_ENV === "development"
-      ? DEV_VISITORS[request.nextUrl.searchParams.get("visiteur") ?? ""]
+    process.env.NODE_ENV === "development" &&
+    Object.hasOwn(DEV_VISITORS, visitor)
+      ? DEV_VISITORS[visitor]
       : undefined;
   return Response.json(devVisitor ?? parseVisitorLocation(request.headers), {
     headers: { "Cache-Control": "private, no-store" },

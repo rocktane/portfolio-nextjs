@@ -1302,3 +1302,36 @@ test("weather easter egg compares the visitor's sky with Marseille", async ({
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "false");
 });
+test("weather easter egg waits for a slow location before judging", async ({
+  page,
+}) => {
+  let release = () => {};
+  const located = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/api\.open-meteo\.com/, (route) =>
+    route.fulfill({
+      json: {
+        current: route.request().url().includes("latitude=43.2965")
+          ? { ...current, temperature_2m: 16, weather_code: 0 }
+          : current,
+      },
+    }),
+  );
+  await page.route("**/api/location", async (route) => {
+    await located;
+    await route.fulfill({
+      json: { city: "Paris", latitude: 48.85, longitude: 2.35 },
+    });
+  });
+  await page.goto("/");
+  const egg = page.locator(".sidebar-weather .weather-egg");
+  await egg.locator("button.marseille-weather").click();
+  const home = egg.locator(".weather-home");
+  await expect(home).toContainText("Chargement…");
+  await expect(home.locator(".weather-sticker")).toHaveCount(0);
+  release();
+  await expect(home.locator(".weather-sticker")).toHaveAttribute(
+    "data-mood",
+    "better",
+  );
+  await expect(home).toContainText("Ciel dégagé");
+});

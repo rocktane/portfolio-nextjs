@@ -265,28 +265,38 @@ function WeatherSticker({ mood }: { mood: StickerMood }) {
   );
 }
 function HomeCard({
+  open,
   visitor,
   location,
+  locating,
 }: {
+  open: boolean;
   visitor: CurrentWeather | null;
   location: VisitorLocation | null;
+  locating: boolean;
 }) {
   const neighbour =
-    !location || distanceKm(location, HOME_LOCATION) < SAME_CITY_KM;
+    !!location && distanceKm(location, HOME_LOCATION) < SAME_CITY_KM;
+  const needsHome = open && !!location && !neighbour;
   const [home, setHome] = useState<{
     weather: CurrentWeather | null;
     loading: boolean;
-  }>({ weather: null, loading: !neighbour });
+  }>({ weather: null, loading: true });
   useEffect(() => {
-    if (neighbour) return;
+    if (!needsHome) return;
     let active = true;
-    void fetchHomeWeather().then((weather) => {
-      if (active) setHome({ weather, loading: false });
-    });
+    const load = () =>
+      void fetchHomeWeather().then((weather) => {
+        if (active) setHome({ weather, loading: false });
+      });
+    load();
+    const interval = setInterval(load, WEATHER_REFRESH_MS);
     return () => {
       active = false;
+      clearInterval(interval);
     };
-  }, [neighbour]);
+  }, [needsHome]);
+  const pending = !location ? locating : !neighbour && home.loading;
   const weather = neighbour ? visitor : home.weather;
   const condition = weather
     ? weatherCondition(weather.code, weather.isDay)
@@ -307,12 +317,15 @@ function HomeCard({
       <span className="weather-copy">
         <span className="weather-city">Marseille</span>
         <span className="weather-home-tag">
-          {home.loading
+          {pending
             ? "Chargement…"
             : weather
               ? "chez moi"
               : "Météo indisponible"}
         </span>
+        {condition && !pending ? (
+          <span className="sr-only">{condition.label}</span>
+        ) : null}
       </span>
       <span className="weather-home-reading">
         {mood && <WeatherSticker mood={mood} />}
@@ -396,7 +409,14 @@ export function MarseilleWeather() {
         inert={!open}
       >
         <div className="weather-egg-inner">
-          {opened && <HomeCard visitor={weather} location={location} />}
+          {opened && (
+            <HomeCard
+              open={open}
+              visitor={weather}
+              location={location}
+              locating={loading}
+            />
+          )}
         </div>
       </div>
     </div>
