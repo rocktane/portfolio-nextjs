@@ -51,12 +51,17 @@ for (const f of extras) known.add(f.id);
 // Les rares absents du 50m (Gibraltar, Tuvalu…) viennent du 10m.
 const tiny = features(finest).filter((f) => f.id && !known.has(f.id));
 
+// Marge : les points des petits pays restent entiers dans le cadre.
+const MARGIN = 6;
+// Rayon des points (identique à celui du composant) et écart minimal entre deux.
+const DOT_RADIUS = 3.5;
+const DOT_GAP = 2 * DOT_RADIUS + 1;
 const projection = geoEqualEarth().fitExtent(
   [
-    [2, 2],
-    [WIDTH - 2, HEIGHT - 2],
+    [MARGIN, MARGIN],
+    [WIDTH - MARGIN, HEIGHT - MARGIN],
   ],
-  { type: "FeatureCollection", features: base },
+  { type: "FeatureCollection", features: [...base, ...extras, ...tiny] },
 );
 const path = geoPath(projection).digits(1);
 
@@ -90,6 +95,43 @@ const missing = Object.keys(countries.getAlpha2Codes()).filter(
   (code) => code !== "AQ" && !shapes.some((s) => s.code === code),
 );
 if (missing.length) throw new Error(`Codes sans repère : ${missing}`);
+
+// Écarte les points voisins (Antilles, Bonaire et Curaçao…) pour que chacun
+// garde sa propre zone à viser, et les garde dans le cadre.
+const dots = shapes.filter((s) => s.small);
+const clamp = (v, max) => Math.min(max - MARGIN, Math.max(MARGIN, v));
+for (let round = 0; round < 200; round++) {
+  let moved = false;
+  for (let i = 0; i < dots.length; i++)
+    for (let j = i + 1; j < dots.length; j++) {
+      const [a, b] = [dots[i].c, dots[j].c];
+      let dx = b[0] - a[0];
+      let dy = b[1] - a[1];
+      const dist = Math.hypot(dx, dy);
+      if (dist >= DOT_GAP) continue;
+      if (dist === 0) [dx, dy] = [1, 0];
+      const push = (DOT_GAP - dist) / 2 / (dist || 1);
+      a[0] -= dx * push;
+      a[1] -= dy * push;
+      b[0] += dx * push;
+      b[1] += dy * push;
+      moved = true;
+    }
+  for (const d of dots) d.c = [clamp(d.c[0], WIDTH), clamp(d.c[1], HEIGHT)];
+  if (!moved) break;
+}
+for (const s of shapes)
+  s.c = [
+    clamp(Math.round(s.c[0] * 10) / 10, WIDTH),
+    clamp(Math.round(s.c[1] * 10) / 10, HEIGHT),
+  ];
+for (let i = 0; i < dots.length; i++)
+  for (let j = i + 1; j < dots.length; j++)
+    if (
+      Math.hypot(dots[i].c[0] - dots[j].c[0], dots[i].c[1] - dots[j].c[1]) <
+      DOT_GAP - 0.3
+    )
+      throw new Error(`Points trop proches : ${dots[i].code} ${dots[j].code}`);
 
 const body = `// Généré par scripts/build-world-map.mjs (world-atlas 110m, petits pays du 50m
 // et du 10m, points pour les territoires sans contour ; Equal Earth).

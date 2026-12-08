@@ -125,3 +125,21 @@ describe("toCountryData", () => {
     expect(countryName("DE")).toBe("Allemagne");
   });
 });
+
+describe("world map data", () => {
+  test("keeps every dot inside the frame and apart from its neighbours", async () => {
+    const { WORLD_COUNTRIES, WORLD_WIDTH, WORLD_HEIGHT } = await import("@/data/world-map");
+    const dots = WORLD_COUNTRIES.filter((s) => s.small);
+    for (const { c } of dots) {
+      expect(c[0] - 3.5).toBeGreaterThanOrEqual(0);
+      expect(c[0] + 3.5).toBeLessThanOrEqual(WORLD_WIDTH);
+      expect(c[1] - 3.5).toBeGreaterThanOrEqual(0);
+      expect(c[1] + 3.5).toBeLessThanOrEqual(WORLD_HEIGHT);
+    }
+    for (let i = 0; i < dots.length; i++)
+      for (let j = i + 1; j < dots.length; j++)
+        expect(
+          Math.hypot(dots[i].c[0] - dots[j].c[0], dots[i].c[1] - dots[j].c[1]),
+        ).toBeGreaterThanOrEqual(7.5);
+  });
+});

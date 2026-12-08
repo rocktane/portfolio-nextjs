@@ -442,12 +442,19 @@ function Chart({
   if (source !== chart) {
     const before = shapeFor(source);
     setSource(chart);
-    setAnim({
-      id: (anim?.id ?? 0) + 1,
-      from: anim ? mix(anim.from, before, anim.p) : before,
-      p: 0,
-      t: 0,
-    });
+    // Graphique masqué (idle) : pas de transition, il saute à la nouvelle forme.
+    setAnim(
+      idle
+        ? null
+        : {
+            id: (anim?.id ?? 0) + 1,
+            from: anim ? mix(anim.from, before, anim.p) : before,
+            p: 0,
+            t: 0,
+          },
+    );
+  } else if (idle && anim) {
+    setAnim(null);
   }
   const animId = anim?.id;
   useEffect(() => {

@@ -255,6 +255,20 @@ test("stats page switches to a world map with per-country detail on hover", asyn
     await expect(page.locator(`.stats-map-dot[data-code="${code}"]`)).toHaveCount(1);
   await page.locator('.stats-map-dot[data-code="RE"]').hover();
   await expect(tip).toContainText("La Réunion");
+  // Chaque point garde sa propre zone à viser.
+  const covered = await page.evaluate(() =>
+    [...document.querySelectorAll<SVGCircleElement>(".stats-map-dot")]
+      .filter((dot) => {
+        const r = dot.getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== dot;
+      })
+      .map((dot) => dot.dataset.code),
+  );
+  expect(covered).toEqual([]);
+  // Un territoire sans contour propre reste visible sans visiteur.
+  await page.locator('.stats-map-dot[data-code="GP"]').hover();
+  await expect(tip).toContainText("Guadeloupe");
+  await expect(tip).toContainText("Aucun visiteur");
 
   // Classement des pays, qui suit la période.
   const list = page.locator(".stats-countries li[tabindex]");
@@ -319,6 +333,9 @@ test("an unavailable period keeps the map in place", async ({ page }) => {
   const svg = page.locator(".stats-map > svg");
   await expect(svg).toBeVisible();
   await svg.evaluate((el) => ((el as unknown as { kept: boolean }).kept = true));
+  // Période chargée et transitions finies avant de passer à la période en échec.
+  await expect(page.locator(".stats-legend-value").first()).toHaveText(/\d/);
+  await page.waitForTimeout(1000);
   await page.getByRole("button", { name: "90 j" }).click();
   await expect(page.getByText("Statistiques indisponibles pour le moment.")).toBeVisible();
   // Le graphique masqué n'anime pas ses courbes de chargement en attendant.

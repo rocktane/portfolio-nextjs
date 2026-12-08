@@ -22,6 +22,8 @@ let shapesPromise: Promise<Shapes> | null = null;
 const loadShapes = () => (shapesPromise ??= import("@/data/world-map"));
 
 const LIST_SIZE = 8;
+// Rayon des points des petits pays (même valeur que DOT_RADIUS du générateur).
+const DOT_RADIUS = 3.5;
 
 function CountryDetail({
   code,
@@ -267,27 +269,34 @@ export default function WorldMap({
                 />
               );
             })}
-            {/* Pays trop petits pour être visés (Singapour, Malte…) : un point. */}
-            {shapes.WORLD_COUNTRIES.map(({ code, c, small }, i) =>
-              small && byCode.has(code) ? (
+            {/* Pays trop petits pour être visés (Singapour, Malte…) : un point
+                s'ils ont des visiteurs. Les territoires sans contour propre (La
+                Réunion…) gardent toujours le leur, neutre sans visiteur. */}
+            {shapes.WORLD_COUNTRIES.map(({ code, c, small, d }, i) => {
+              const country = byCode.get(code);
+              if (!small || (!country && d)) return null;
+              return (
                 <circle
                   key={`dot-${i}`}
                   cx={c[0]}
                   cy={c[1]}
-                  r={3.5}
+                  r={DOT_RADIUS}
                   data-code={code}
                   className={
-                    "stats-map-hit stats-map-dot" +
+                    (country ? "stats-map-hit" : "stats-map-land") +
+                    " stats-map-dot" +
                     (highlighted === code ? " is-active" : "")
                   }
                   style={
-                    {
-                      "--shade": `${Math.round(25 + countryShade(byCode.get(code)!.total, max) * 75)}%`,
-                    } as CSSProperties
+                    country
+                      ? ({
+                          "--shade": `${Math.round(25 + countryShade(country.total, max) * 75)}%`,
+                        } as CSSProperties)
+                      : undefined
                   }
                 />
-              ) : null,
-            )}
+              );
+            })}
             {/* Accès clavier : un repère invisible par pays ayant des visiteurs. */}
             {shapes.WORLD_COUNTRIES.map(({ code, c }) => {
               const country = byCode.get(code);
