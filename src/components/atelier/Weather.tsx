@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -353,6 +354,22 @@ export function MarseilleWeather() {
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
   const panelId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
   const city = detectedCity ?? "Localisation…";
   const condition = weather
     ? weatherCondition(weather.code, weather.isDay)
@@ -369,7 +386,7 @@ export function MarseilleWeather() {
       ? `${city} : chargement de la météo, Open-Meteo.`
       : `${city} : météo indisponible. Open-Meteo.`;
   return (
-    <div className="weather-egg" data-open={open || undefined}>
+    <div ref={root} className="weather-egg" data-open={open || undefined}>
       <button
         type="button"
         className="marseille-weather"
@@ -414,6 +431,9 @@ export function MarseilleWeather() {
         inert={!open}
       >
         <div className="weather-egg-inner">
+          <div className="weather-vs" aria-hidden="true">
+            <span>vs</span>
+          </div>
           {opened && (
             <HomeCard
               open={open}

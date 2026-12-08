@@ -392,9 +392,7 @@ test("search focus follows its container and list screenshots fill their card", 
       if (width <= 540)
         expect(Math.abs(box!.width - 2 - shot!.width)).toBeLessThanOrEqual(1);
       else
-        expect(Math.abs(box!.height - 2 - shot!.height)).toBeLessThanOrEqual(
-          1,
-        );
+        expect(Math.abs(box!.height - 2 - shot!.height)).toBeLessThanOrEqual(1);
       expect(await image.evaluate((el) => getComputedStyle(el).filter)).toBe(
         "none",
       );
@@ -1284,7 +1282,9 @@ test("weather easter egg compares the visitor's sky with Marseille", async ({
     }),
   );
   await page.route("**/api/location", (route) =>
-    route.fulfill({ json: { city: "Paris", latitude: 48.85, longitude: 2.35 } }),
+    route.fulfill({
+      json: { city: "Paris", latitude: 48.85, longitude: 2.35 },
+    }),
   );
   await page.goto("/");
   const egg = page.locator(".sidebar-weather .weather-egg");
@@ -1300,6 +1300,13 @@ test("weather easter egg compares the visitor's sky with Marseille", async ({
     "better",
   );
   await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.locator("main").click({ position: { x: 5, y: 5 } });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await page.keyboard.press("Escape");
   await expect(button).toHaveAttribute("aria-expanded", "false");
 });
 test("weather easter egg waits for a slow location before judging", async ({
