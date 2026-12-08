@@ -27,7 +27,7 @@ import {
   type RangeDays,
   type VisitorsResponse,
 } from "@/lib/visitors";
-import WorldMap, { REOPEN_MAP_KEY } from "./WorldMap";
+import WorldMap from "./WorldMap";
 
 const PAD = { top: 16, right: 16, bottom: 30, left: 40 };
 const DURATION = 650;
@@ -168,15 +168,21 @@ const VIEWS = [
 type View = (typeof VIEWS)[number]["id"];
 
 type Result = VisitorsResponse | "error";
+// Rechargement demandé par la carte après un échec : vue et période à rouvrir.
+const RELOAD_KEY = "stats-reload";
 
 export default function VisitorsChart() {
   const [days, setDays] = useState<RangeDays>(30);
   const [view, setView] = useState<View>("curves");
-  // Rechargement demandé par la carte après un échec : on la rouvre.
   useEffect(() => {
-    if (sessionStorage.getItem(REOPEN_MAP_KEY) !== "1") return;
-    sessionStorage.removeItem(REOPEN_MAP_KEY);
-    setView("map"); // eslint-disable-line react-hooks/set-state-in-effect -- état lu côté navigateur seulement
+    const saved = sessionStorage.getItem(RELOAD_KEY);
+    if (!saved) return;
+    sessionStorage.removeItem(RELOAD_KEY);
+    const range = RANGES.find((r) => r.days === Number(saved));
+    /* eslint-disable react-hooks/set-state-in-effect -- état lu côté navigateur seulement */
+    setView("map");
+    if (range) setDays(range.days);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
   // Toutes les périodes sont chargées dès l'arrivée : changer de période est instantané.
   const [results, setResults] = useState<Partial<Record<RangeDays, Result>>>(
@@ -301,6 +307,7 @@ export default function VisitorsChart() {
             active={index}
             onActive={setActive}
             label={`Visiteurs par site, ${rangeLabel}`}
+            idle={failed}
           />
           {/* Mêmes éléments pendant le chargement et après : seuls les chiffres
               (inconnus) passent du skeleton à leur valeur. */}
@@ -353,6 +360,10 @@ export default function VisitorsChart() {
             countries={countries}
             label={`Visiteurs par pays, tous sites confondus, ${rangeLabel}`}
             active={!failed && view === "map"}
+            onReload={() => {
+              sessionStorage.setItem(RELOAD_KEY, String(days));
+              location.reload();
+            }}
           />
         </div>
       </div>
@@ -371,11 +382,14 @@ function Chart({
   active: index,
   onActive: setActive,
   label,
+  idle = false,
 }: {
   chart: ChartData | null;
   active: number | null;
   onActive: Dispatch<SetStateAction<number | null>>;
   label: string;
+  // Graphique masqué (période indisponible) : pas d'animation de chargement.
+  idle?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -397,13 +411,13 @@ function Chart({
   const [clock, setClock] = useState(() => performance.now() / 1000);
   const loading = chart === null;
   useEffect(() => {
-    if (!loading || duration() === 0) return;
+    if (!loading || idle || duration() === 0) return;
     let raf = requestAnimationFrame(function tick(now) {
       setClock(now / 1000);
       raf = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(raf);
-  }, [loading]);
+  }, [loading, idle]);
 
   const shapeFor = (source: ChartData | null) =>
     source

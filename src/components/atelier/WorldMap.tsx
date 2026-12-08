@@ -20,9 +20,6 @@ type Shapes = typeof import("@/data/world-map");
 // Tracés chargés à la première ouverture de la carte, puis gardés.
 let shapesPromise: Promise<Shapes> | null = null;
 const loadShapes = () => (shapesPromise ??= import("@/data/world-map"));
-// Après un échec, le navigateur garde le module en erreur : on recharge la
-// page, qui rouvre directement la carte.
-export const REOPEN_MAP_KEY = "stats-reopen-map";
 
 const LIST_SIZE = 8;
 
@@ -89,11 +86,15 @@ export default function WorldMap({
   countries,
   label,
   active,
+  onReload,
 }: {
   countries: CountryVisitors[] | null;
   label: string;
   // Vue affichée : les tracés ne sont chargés qu'à la première ouverture.
   active: boolean;
+  // Après un échec de chargement, le navigateur garde le module en erreur :
+  // seul un rechargement de la page permet de réessayer.
+  onReload: () => void;
 }) {
   const [wanted, setWanted] = useState(active);
   if (active && !wanted) setWanted(true);
@@ -128,12 +129,14 @@ export default function WorldMap({
   const pinned = hover?.pinned ?? false;
   useEffect(() => {
     if (!pinned) return;
+    // Un appui terminé hors de la carte ferme la bulle ; sur la carte, c'est
+    // onPointerUp qui choisit. Un glissement (pointercancel) ne change rien.
     const dismiss = (event: globalThis.PointerEvent) => {
       const target = event.target as Node | null;
-      if (!(codeAt(target) && box.current?.contains(target))) setHover(null);
+      if (!svg.current?.contains(target)) setHover(null);
     };
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
+    document.addEventListener("pointerup", dismiss);
+    return () => document.removeEventListener("pointerup", dismiss);
   }, [pinned]);
 
   // Place la bulle près du point (x, y) du cadre : à côté, du côté où il reste
@@ -224,13 +227,7 @@ export default function WorldMap({
         {failed && !shapes && (
           <div className="stats-map-error" role="status">
             La carte n’a pas pu être chargée.
-            <button
-              type="button"
-              onClick={() => {
-                sessionStorage.setItem(REOPEN_MAP_KEY, "1");
-                location.reload();
-              }}
-            >
+            <button type="button" onClick={onReload}>
               Réessayer
             </button>
           </div>
@@ -249,6 +246,7 @@ export default function WorldMap({
             onKeyDown={onKeyDown}
           >
             {shapes.WORLD_COUNTRIES.map(({ code, d }, i) => {
+              if (!d) return null;
               const country = byCode.get(code);
               return (
                 <path
