@@ -39,14 +39,15 @@ export function toggleSidebar() {
   const next = !readSidebarCollapsed();
   const panel = document.getElementById("sidebar-panel");
   // Keep keyboard focus visible when the element holding it is folded away.
-  if (next && panel?.contains(document.activeElement))
-    document.getElementById("sidebar-toggle")?.focus();
+  const refocus = next && panel?.contains(document.activeElement);
   const moving = [
     document.getElementById("sidebar-toggle"),
     document.querySelector<HTMLElement>(".sidebar-brand-row .atelier-brand"),
   ].filter((el): el is HTMLElement => !!el);
   const before = moving.map((el) => el.getBoundingClientRect().left);
   saveSidebarCollapsed(next);
+  // After folding: an open weather easter egg hides the toggle until then.
+  if (refocus) document.getElementById("sidebar-toggle")?.focus();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   // Scroll areas resize on every frame of the fold; keep their scrollbars quiet.
   const root = document.documentElement;

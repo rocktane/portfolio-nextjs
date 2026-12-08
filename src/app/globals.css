@@ -2470,3 +2470,177 @@ body::before {
 .contact-feedback:empty {
   display: none;
 }
+
+/* Weather easter egg: an egg cursor, then home weather slides in below. */
+.weather-egg {
+  position: relative;
+  --egg-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='30' viewBox='0 0 24 30'%3E%3Cpath d='M12 1C6 1 2 11 2 18a10 10 0 0 0 20 0C22 11 18 1 12 1z' fill='%23fff6e4' stroke='%23193e32' stroke-width='1.6'/%3E%3Cpath d='M3 16l3-2 3 2 3-2 3 2 3-2 3 2' fill='none' stroke='%23e6ab69' stroke-width='1.8' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='22' r='1.4' fill='%23245b46'/%3E%3Ccircle cx='13' cy='24' r='1.4' fill='%23245b46'/%3E%3Ccircle cx='17' cy='21' r='1.4' fill='%23245b46'/%3E%3C/svg%3E")
+    12 4;
+}
+button.marseille-weather {
+  width: 100%;
+  margin: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: var(--egg-cursor), pointer;
+}
+button.marseille-weather:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.weather-egg-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s ease;
+}
+.weather-egg[data-open] .weather-egg-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.weather-egg-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.weather-home {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 9px;
+  padding: 0 3px;
+  color: var(--forest);
+}
+/* A hairline with a small "vs" between the visitor's weather and home. */
+.weather-vs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  color: var(--secondary);
+  font:
+    600 10px/1 "Space Grotesk",
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.weather-vs::before,
+.weather-vs::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.weather-home .weather-city {
+  color: var(--ink);
+}
+.weather-home-tag {
+  align-self: flex-start;
+  padding-bottom: 3px;
+  color: var(--secondary);
+  font-size: 11px;
+  line-height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 3 2 1 4 3 6 1 8 3' fill='none' stroke='%23e6ab69' stroke-width='1.2'/%3E%3C/svg%3E")
+    repeat-x left bottom;
+}
+.weather-home-reading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.weather-home strong {
+  color: var(--ink);
+  font:
+    500 27px/1.15 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+}
+.weather-sticker {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  transform: rotate(-10deg) scale(0.4);
+  opacity: 0;
+  filter: drop-shadow(0 2px 2px rgb(25 62 50 / 22%));
+  transition:
+    transform 0.35s 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.2s 0.25s;
+}
+.weather-egg[data-open] .weather-sticker {
+  transform: rotate(-10deg);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .weather-egg-panel,
+  .weather-sticker {
+    transition: none;
+  }
+}
+/* In the compact header there's no room to grow: the home card drops down. */
+.header-weather .weather-egg-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  width: 220px;
+}
+.header-weather .weather-egg-inner {
+  padding: 2px 8px 6px 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 8px 20px rgb(25 62 50 / 14%);
+}
+/* Sidebar: the whole panel rises with the weather; the guest row fades out
+   under the title and the home card appears in the freed space below. */
+.sidebar-weather .weather-egg-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+}
+@media (min-width: 761px) {
+  .atelier-sidebar .sidebar-panel > *,
+  .atelier-sidebar .sidebar-brand-row {
+    transition:
+      transform var(--sidebar-fold),
+      opacity var(--sidebar-fold),
+      visibility 0s,
+      translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :root:not([data-sidebar="collapsed"])
+    .atelier-sidebar:has(.sidebar-weather .weather-egg[data-open])
+    :is(.sidebar-brand-row, .sidebar-panel > *) {
+    translate: 0 -64px;
+  }
+  /* Everything leaves through the top of the card: fade it as it goes. */
+  :root:not([data-sidebar="collapsed"])
+    .atelier-sidebar:has(.sidebar-weather .weather-egg[data-open])
+    .sidebar-brand-row {
+    opacity: 0;
+    /* Hidden from Tab too, once it has faded out. */
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.3s ease,
+      visibility 0s 0.3s,
+      translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :root:not([data-sidebar="collapsed"])
+    .atelier-sidebar:has(.sidebar-weather .weather-egg[data-open])
+    .guest-identity {
+    -webkit-mask-image: linear-gradient(transparent, #000 60%);
+    mask-image: linear-gradient(transparent, #000 60%);
+  }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: reduce) {
+  .atelier-sidebar .sidebar-panel > *,
+  .atelier-sidebar .sidebar-brand-row {
+    transition: none;
+  }
+}

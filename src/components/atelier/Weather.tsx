@@ -3,11 +3,19 @@ import {
   createContext,
   useContext,
   useEffect,
+  useId,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import {
+  compareWithHome,
   DEFAULT_LOCATION,
+  distanceKm,
+  HOME_LOCATION,
+  SAME_CITY_KM,
+  type HomeVerdict,
   LOCATION_URL,
   parseLocationResponse,
   parseWeather,
@@ -22,17 +30,20 @@ interface WeatherState {
   weather: CurrentWeather | null;
   loading: boolean;
   city: string | null;
+  location: VisitorLocation | null;
 }
 const WeatherContext = createContext<WeatherState>({
   weather: null,
   loading: true,
   city: null,
+  location: null,
 });
 export function WeatherProvider({ children }: { children: ReactNode }) {
   const [value, setValue] = useState<WeatherState>({
     weather: null,
     loading: true,
     city: null,
+    location: null,
   });
   useEffect(() => {
     let disposed = false,
@@ -43,7 +54,16 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
     async function locate(signal: AbortSignal) {
       if (location) return location;
       try {
-        const response = await fetch(LOCATION_URL, { signal });
+        const visitor =
+          process.env.NODE_ENV === "development"
+            ? new URLSearchParams(window.location.search).get("visiteur")
+            : null;
+        const response = await fetch(
+          visitor
+            ? `${LOCATION_URL}?visiteur=${encodeURIComponent(visitor)}`
+            : LOCATION_URL,
+          { signal },
+        );
         location = response.ok
           ? parseLocationResponse(await response.json())
           : DEFAULT_LOCATION;
@@ -60,8 +80,9 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
       controller = new AbortController();
       const timeout = setTimeout(() => controller?.abort(), 8000);
       let city: string | null = location?.city ?? null;
+      let place: VisitorLocation | null = location;
       try {
-        const place = await locate(controller.signal);
+        place = await locate(controller.signal);
         city = place.city;
         const response = await fetch(weatherUrl(place), {
           signal: controller.signal,
@@ -69,9 +90,11 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
         });
         if (!response.ok) throw new Error("Weather unavailable");
         const weather = parseWeather(await response.json());
-        if (!disposed) setValue({ weather, loading: false, city });
+        if (!disposed)
+          setValue({ weather, loading: false, city, location: place });
       } catch {
-        if (!disposed) setValue({ weather: null, loading: false, city });
+        if (!disposed)
+          setValue({ weather: null, loading: false, city, location: place });
       } finally {
         clearTimeout(timeout);
         inFlight = false;
@@ -172,8 +195,203 @@ function LocationIcon() {
     </svg>
   );
 }
+/** Home weather is only fetched once someone opens the easter egg. */
+let homeRequest: {
+  at: number;
+  promise: Promise<CurrentWeather | null>;
+} | null = null;
+function fetchHomeWeather() {
+  if (homeRequest && Date.now() - homeRequest.at < WEATHER_REFRESH_MS)
+    return homeRequest.promise;
+  const promise = fetch(weatherUrl(HOME_LOCATION), {
+    credentials: "omit",
+    signal: AbortSignal.timeout(8000),
+  })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((payload) => (payload ? parseWeather(payload) : null))
+    .catch(() => null);
+  homeRequest = { at: Date.now(), promise };
+  void promise.then((weather) => {
+    if (!weather) homeRequest = null;
+  });
+  return promise;
+}
+type StickerMood = HomeVerdict | "neighbour";
+const stickerLabels: Record<StickerMood, string> = {
+  better: "Il fait meilleur chez moi",
+  same: "Match nul, ou presque",
+  worse: "Pour une fois, il fait meilleur chez vous",
+  neighbour: "On partage le même ciel",
+};
+const stickerFills: Record<StickerMood, string> = {
+  better: "#f3c35b",
+  same: "#e9d9b6",
+  worse: "#a9c0d3",
+  neighbour: "#f3c35b",
+};
+function WeatherSticker({ mood }: { mood: StickerMood }) {
+  return (
+    <svg
+      className="weather-sticker"
+      data-mood={mood}
+      viewBox="0 0 40 40"
+      role="img"
+      aria-label={stickerLabels[mood]}
+    >
+      <circle cx="20" cy="20" r="19" fill="#fff" />
+      <circle cx="20" cy="20" r="15.5" fill={stickerFills[mood]} />
+      <g
+        fill="none"
+        stroke="#193e32"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {mood === "better" ? (
+          <path d="M13 22a7.5 7.5 0 0 0 14 0M13.5 16.5q1.5-2 3 0M23.5 16.5q1.5-2 3 0" />
+        ) : mood === "worse" ? (
+          <path d="M13.5 27a7.5 7.5 0 0 1 13 0" />
+        ) : mood === "same" ? (
+          <path d="M14 25q3-2 6 0t6 0" />
+        ) : (
+          <path d="M13 22a7.5 7.5 0 0 0 14 0M13.5 16.5h3.5" />
+        )}
+      </g>
+      {mood !== "better" && (
+        <g fill="#193e32">
+          {mood !== "neighbour" && <circle cx="15" cy="17" r="1.1" />}
+          <circle cx="25" cy="17" r="1.1" />
+        </g>
+      )}
+      {mood === "worse" && (
+        <path d="M26 20q2 3 0 4.5q-2-1.5 0-4.5z" fill="#4d84b8" />
+      )}
+    </svg>
+  );
+}
+function HomeCard({
+  open,
+  visitor,
+  location,
+  locating,
+}: {
+  open: boolean;
+  visitor: CurrentWeather | null;
+  location: VisitorLocation | null;
+  locating: boolean;
+}) {
+  const neighbour =
+    !!location && distanceKm(location, HOME_LOCATION) < SAME_CITY_KM;
+  const needsHome = open && !!location && !neighbour;
+  const [home, setHome] = useState<{
+    weather: CurrentWeather | null;
+    loading: boolean;
+  }>({ weather: null, loading: true });
+  useEffect(() => {
+    if (!needsHome) return;
+    let active = true;
+    const load = () =>
+      void fetchHomeWeather().then((weather) => {
+        if (active) setHome({ weather, loading: false });
+      });
+    load();
+    // The shared cache decides when to refetch; checking every minute keeps
+    // an open card within a minute of the cache's 15-minute lifetime.
+    const interval = setInterval(load, 60_000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [needsHome]);
+  const pending = !location ? locating : !neighbour && home.loading;
+  const weather = neighbour ? visitor : home.weather;
+  const condition = weather
+    ? weatherCondition(weather.code, weather.isDay)
+    : null;
+  const mood: StickerMood | null = neighbour
+    ? "neighbour"
+    : visitor && weather
+      ? compareWithHome(visitor, weather)
+      : null;
+  return (
+    <div className="weather-home">
+      <span className="weather-symbol">
+        <WeatherIcon
+          symbol={condition?.symbol ?? "cloud"}
+          isDay={weather?.isDay}
+        />
+      </span>
+      <span className="weather-copy">
+        <span className="weather-city">Marseille</span>
+        <span className="weather-home-tag">
+          {pending
+            ? "Chargement…"
+            : weather
+              ? "chez moi"
+              : "Météo indisponible"}
+        </span>
+        {condition && !pending ? (
+          <span className="sr-only">{condition.label}</span>
+        ) : null}
+      </span>
+      <span className="weather-home-reading">
+        {mood && <WeatherSticker mood={mood} />}
+        {weather ? (
+          <strong>
+            {Math.round(weather.temperature)}°<span className="sr-only">C</span>
+          </strong>
+        ) : null}
+      </span>
+    </div>
+  );
+}
 export function MarseilleWeather() {
-  const { weather, loading, city: detectedCity } = useContext(WeatherContext);
+  const {
+    weather,
+    loading,
+    city: detectedCity,
+    location,
+  } = useContext(WeatherContext);
+  // Tied to the page it was opened on, so navigating closes it.
+  const pathname = usePathname();
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    // Forget it on navigation, so Back then Forward doesn't reopen it.
+    setLastPath(pathname);
+    setOpenPath(null);
+  }
+  const open = openPath === pathname;
+  const [opened, setOpened] = useState(false);
+  const panelId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    // "click", not "pointerdown": the sidebar slides back down on close, and
+    // closing before the click lands would move links out from under it.
+    const close = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpenPath(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenPath(null);
+    };
+    // Folding the sidebar hides the widget: close rather than reopen later.
+    const folded = new MutationObserver(() => {
+      if (document.documentElement.dataset.sidebar === "collapsed")
+        setOpenPath(null);
+    });
+    folded.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-sidebar"],
+    });
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      folded.disconnect();
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
   const city = detectedCity ?? "Localisation…";
   const condition = weather
     ? weatherCondition(weather.code, weather.isDay)
@@ -190,37 +408,64 @@ export function MarseilleWeather() {
       ? `${city} : chargement de la météo, Open-Meteo.`
       : `${city} : météo indisponible. Open-Meteo.`;
   return (
-    <a
-      className="marseille-weather"
-      data-weather-state={
-        weather ? "current" : loading ? "loading" : "unavailable"
-      }
-      href="https://open-meteo.com/"
-      target="_blank"
-      rel="noopener noreferrer"
-      title={label}
-      aria-label={label}
-    >
-      <span className="weather-symbol">
-        <WeatherIcon
-          symbol={condition?.symbol ?? "cloud"}
-          isDay={weather?.isDay}
-        />
-      </span>
-      <span className="weather-copy">
-        <span className="weather-city">
-          <LocationIcon />
-          <span className="weather-city-name">{city}</span>
+    <div ref={root} className="weather-egg" data-open={open || undefined}>
+      <button
+        type="button"
+        className="marseille-weather"
+        data-weather-state={
+          weather ? "current" : loading ? "loading" : "unavailable"
+        }
+        aria-expanded={open}
+        aria-controls={panelId}
+        title={label}
+        aria-label={label}
+        onClick={() => {
+          setOpenPath(open ? null : pathname);
+          setOpened(true);
+        }}
+      >
+        <span className="weather-symbol">
+          <WeatherIcon
+            symbol={condition?.symbol ?? "cloud"}
+            isDay={weather?.isDay}
+          />
         </span>
-        <span className="weather-condition">
-          {condition?.label ?? (loading ? "Chargement…" : "Météo indisponible")}
+        <span className="weather-copy">
+          <span className="weather-city">
+            <LocationIcon />
+            <span className="weather-city-name">{city}</span>
+          </span>
+          <span className="weather-condition">
+            {condition?.label ??
+              (loading ? "Chargement…" : "Météo indisponible")}
+          </span>
         </span>
-      </span>
-      {weather ? (
-        <strong>
-          {Math.round(weather.temperature)}°<span className="sr-only">C</span>
-        </strong>
-      ) : null}
-    </a>
+        {weather ? (
+          <strong>
+            {Math.round(weather.temperature)}°<span className="sr-only">C</span>
+          </strong>
+        ) : null}
+      </button>
+      <div
+        className="weather-egg-panel"
+        id={panelId}
+        aria-hidden={!open}
+        inert={!open}
+      >
+        <div className="weather-egg-inner">
+          <div className="weather-vs" aria-hidden="true">
+            <span>vs</span>
+          </div>
+          {opened && (
+            <HomeCard
+              open={open}
+              visitor={weather}
+              location={location}
+              locating={loading}
+            />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

@@ -392,9 +392,7 @@ test("search focus follows its container and list screenshots fill their card", 
       if (width <= 540)
         expect(Math.abs(box!.width - 2 - shot!.width)).toBeLessThanOrEqual(1);
       else
-        expect(Math.abs(box!.height - 2 - shot!.height)).toBeLessThanOrEqual(
-          1,
-        );
+        expect(Math.abs(box!.height - 2 - shot!.height)).toBeLessThanOrEqual(1);
       expect(await image.evaluate((el) => getComputedStyle(el).filter)).toBe(
         "none",
       );
@@ -1270,4 +1268,99 @@ test("weather shows the detected city with a location target", async ({
   await expect(weather.locator(".weather-location-icon")).toBeVisible();
   await expect(weather).toContainText("18°");
   expect(urls.every((u) => u.includes("latitude=45.76"))).toBe(true);
+});
+test("weather easter egg compares the visitor's sky with Marseille", async ({
+  page,
+}) => {
+  await page.route(/api\.open-meteo\.com/, (route) =>
+    route.fulfill({
+      json: {
+        current: route.request().url().includes("latitude=43.2965")
+          ? { ...current, temperature_2m: 16, weather_code: 0 }
+          : current,
+      },
+    }),
+  );
+  await page.route("**/api/location", (route) =>
+    route.fulfill({
+      json: { city: "Paris", latitude: 48.85, longitude: 2.35 },
+    }),
+  );
+  await page.goto("/");
+  const egg = page.locator(".sidebar-weather .weather-egg");
+  const button = egg.locator("button.marseille-weather");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  const home = egg.locator(".weather-home");
+  await expect(home).toContainText("chez moi");
+  await expect(home).toContainText("16°");
+  await expect(home.locator(".weather-sticker")).toHaveAttribute(
+    "data-mood",
+    "better",
+  );
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.locator("main").click({ position: { x: 5, y: 5 } });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await page.keyboard.press("Escape");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  // A sidebar link clicked while open still navigates, and the egg closes.
+  await button.click();
+  await expect(page.locator(".sidebar-brand-row")).toBeHidden();
+  await page
+    .getByRole("navigation", { name: "Navigation principale" })
+    .getByRole("link", { name: "Contact", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/contact\/?$/);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".sidebar-brand-row")).toBeVisible();
+  // Back then Forward doesn't bring it back.
+  await button.click();
+  await page.goBack();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/contact\/?$/);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  // Folding from the open weather keeps focus on the sidebar toggle.
+  await button.click();
+  await button.focus();
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(page.locator("#sidebar-toggle")).toBeFocused();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+});
+test("weather easter egg waits for a slow location before judging", async ({
+  page,
+}) => {
+  let release = () => {};
+  const located = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/api\.open-meteo\.com/, (route) =>
+    route.fulfill({
+      json: {
+        current: route.request().url().includes("latitude=43.2965")
+          ? { ...current, temperature_2m: 16, weather_code: 0 }
+          : current,
+      },
+    }),
+  );
+  await page.route("**/api/location", async (route) => {
+    await located;
+    await route.fulfill({
+      json: { city: "Paris", latitude: 48.85, longitude: 2.35 },
+    });
+  });
+  await page.goto("/");
+  const egg = page.locator(".sidebar-weather .weather-egg");
+  await egg.locator("button.marseille-weather").click();
+  const home = egg.locator(".weather-home");
+  await expect(home).toContainText("Chargement…");
+  await expect(home.locator(".weather-sticker")).toHaveCount(0);
+  release();
+  await expect(home.locator(".weather-sticker")).toHaveAttribute(
+    "data-mood",
+    "better",
+  );
+  await expect(home).toContainText("Ciel dégagé");
 });
