@@ -201,7 +201,10 @@ let homeRequest: {
 function fetchHomeWeather() {
   if (homeRequest && Date.now() - homeRequest.at < WEATHER_REFRESH_MS)
     return homeRequest.promise;
-  const promise = fetch(weatherUrl(HOME_LOCATION), { credentials: "omit" })
+  const promise = fetch(weatherUrl(HOME_LOCATION), {
+    credentials: "omit",
+    signal: AbortSignal.timeout(8000),
+  })
     .then((response) => (response.ok ? response.json() : null))
     .then((payload) => (payload ? parseWeather(payload) : null))
     .catch(() => null);
@@ -290,7 +293,9 @@ function HomeCard({
         if (active) setHome({ weather, loading: false });
       });
     load();
-    const interval = setInterval(load, WEATHER_REFRESH_MS);
+    // The shared cache decides when to refetch; checking every minute keeps
+    // an open card within a minute of the cache's 15-minute lifetime.
+    const interval = setInterval(load, 60_000);
     return () => {
       active = false;
       clearInterval(interval);
