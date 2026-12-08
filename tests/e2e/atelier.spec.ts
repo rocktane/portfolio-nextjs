@@ -388,7 +388,13 @@ test("search focus follows its container and list screenshots fill their card", 
       if (!(await image.count())) continue;
       const box = await card.boundingBox();
       const shot = await image.boundingBox();
-      expect(Math.abs(box!.height - 2 - shot!.height)).toBeLessThanOrEqual(1);
+      // Phones stack the screenshot above the text, at full width.
+      if (width <= 540)
+        expect(Math.abs(box!.width - 2 - shot!.width)).toBeLessThanOrEqual(1);
+      else
+        expect(Math.abs(box!.height - 2 - shot!.height)).toBeLessThanOrEqual(
+          1,
+        );
       expect(await image.evaluate((el) => getComputedStyle(el).filter)).toBe(
         "none",
       );
