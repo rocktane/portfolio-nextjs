@@ -67,6 +67,7 @@ export const career: CareerEntry[] = [
       "Swift",
       "Python",
       "n8n",
+      "PostHog",
     ],
     context:
       "Solution de sécurité B2B pour les collaborateurs mobiles et les travailleurs isolés.",
@@ -74,6 +75,8 @@ export const career: CareerEntry[] = [
       "Alertes WebSocket et notifications web push, du backend NestJS aux écrans React ; pagination et indexation PostgreSQL.",
       "Refonte de l’application React Native à partir de maquettes Figma et évolution du backoffice React ; correction de vulnérabilités et authentification TOTP.",
       "Conception et livraison de SDK Android (Kotlin) et iOS (Swift), avec API et documentation d’intégration.",
+      "Création du site SaaS au passage au B2B : rendu indexable, bases du SEO technique (balises, titres, sitemap), formulaires et création de compte jusqu’au paiement Stripe.",
+      "Test A/B PostHog sur une page d’acquisition : affectation des variantes rendue déterministe, suivi des conversions ; la variante avec vidéo a presque doublé le temps passé et a été déployée pour tous.",
       "Chatbot RAG sur la documentation produit et API Python d’OCR intégrée à des workflows n8n.",
     ],
     projects: ["safee"],
