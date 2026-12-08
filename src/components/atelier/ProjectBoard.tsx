@@ -1,6 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   DndContext,
   DragOverlay,
@@ -86,14 +93,39 @@ function CardFace({ card }: { card: BoardCard }) {
       </span>
       <span className="kb-card-title">{card.title}</span>
       <span className="kb-card-summary">{card.description}</span>
-      {card.projectId && (
-        <span className="kb-card-footer">
-          <Icon name="file" /> Fiche projet
-        </span>
-      )}
     </>
   );
 }
+/** Délai sans mouvement avant de masquer la barre de défilement horizontale. */
+const SCROLLBAR_IDLE_MS = 2500;
+
+/** Masque la barre de défilement d'un élément quand rien ne bouge : ni la
+ *  souris, ni le défilement, ni le clavier. Elle revient au premier geste. */
+function useIdleScrollbar() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const wake = () => {
+      el.classList.remove("is-idle");
+      clearTimeout(timer);
+      timer = setTimeout(() => el.classList.add("is-idle"), SCROLLBAR_IDLE_MS);
+    };
+    wake();
+    const events = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+    for (const type of events)
+      window.addEventListener(type, wake, { passive: true });
+    el.addEventListener("scroll", wake, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      for (const type of events) window.removeEventListener(type, wake);
+      el.removeEventListener("scroll", wake);
+    };
+  }, []);
+  return ref;
+}
+
 function SortableCard({
   card,
   disabled,
@@ -259,6 +291,7 @@ export default function ProjectBoardView({
   const [previous, setPrevious] = useState<ProjectBoard | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const id = useId();
+  const scrollRef = useIdleScrollbar();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -392,6 +425,7 @@ export default function ProjectBoardView({
         }}
       >
         <div
+          ref={scrollRef}
           className="kb-scroll"
           tabIndex={0}
           role="region"
