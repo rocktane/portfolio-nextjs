@@ -1248,3 +1248,20 @@ test("home keyword pill stays still with reduced motion", async ({ page }) => {
   await page.waitForTimeout(4000);
   await expect(page.locator(".word-pill-face")).toHaveText(["web"]);
 });
+test("weather shows the detected city with a location target", async ({
+  page,
+}) => {
+  const urls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("api.open-meteo.com")) urls.push(r.url());
+  });
+  await page.route("**/api/location", (route) =>
+    route.fulfill({ json: { city: "Lyon", latitude: 45.76, longitude: 4.84 } }),
+  );
+  await page.goto("/");
+  const weather = page.locator(".sidebar-weather .marseille-weather");
+  await expect(weather.locator(".weather-city")).toHaveText("Lyon");
+  await expect(weather.locator(".weather-location-icon")).toBeVisible();
+  await expect(weather).toContainText("18°");
+  expect(urls.every((u) => u.includes("latitude=45.76"))).toBe(true);
+});
