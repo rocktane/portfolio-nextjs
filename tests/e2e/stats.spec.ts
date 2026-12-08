@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 const dates = (n: number) =>
   Array.from({ length: n }, (_, i) =>
@@ -60,7 +60,7 @@ test("stats page charts visitors of every site with range and hover", async ({
   expect(box.width).toBeGreaterThan(600);
   await page.mouse.move(box.x + box.width / 2, box.y + 120);
   await expect(page.locator(".stats-tooltip li")).toHaveCount(4);
-  const range = (await page.locator(".stats-range").boundingBox())!;
+  const range = (await page.locator(".stats-range-wrap .stats-range").boundingBox())!;
   const tip = (await page.locator(".stats-tooltip").boundingBox())!;
   expect(tip.y).toBeGreaterThanOrEqual(range.y + range.height);
   expect(Math.abs(tip.x + tip.width - (range.x + range.width))).toBeLessThan(2);
@@ -90,7 +90,7 @@ test("range selector spans the card on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/statistiques");
   const toolbar = (await page.locator(".stats-toolbar").boundingBox())!;
-  const range = (await page.locator(".stats-range").boundingBox())!;
+  const range = (await page.locator(".stats-range-wrap .stats-range").boundingBox())!;
   expect(Math.abs(range.width - toolbar.width)).toBeLessThan(2);
 });
 
@@ -144,4 +144,120 @@ test("loading curves wander, then morph into the data without being replaced", a
     .toBe(29);
   expect(await paths.first().evaluate((el) => (el as unknown as { mark?: number }).mark)).toBe(1);
   expect(await page.locator(".stats-legend li").first().evaluate((el) => (el as unknown as { mark?: number }).mark)).toBe(1);
+});
+
+// Point de l'écran situé dans le tracé (le plus grand) d'un pays.
+async function pointIn(page: Page, code: string): Promise<[number, number]> {
+  return page.evaluate((code) => {
+    const paths = [...document.querySelectorAll<SVGPathElement>(
+      `.stats-map path[data-code="${code}"]`,
+    )];
+    const path = paths.sort(
+      (a, b) => b.getBBox().width * b.getBBox().height - a.getBBox().width * a.getBBox().height,
+    )[0];
+    const box = path.getBBox();
+    const svg = path.ownerSVGElement!;
+    for (let i = 1; i < 20; i++)
+      for (let j = 1; j < 20; j++) {
+        const point = svg.createSVGPoint();
+        point.x = box.x + (box.width * i) / 20;
+        point.y = box.y + (box.height * j) / 20;
+        if (!path.isPointInFill(point)) continue;
+        const screen = point.matrixTransform(path.getScreenCTM()!);
+        return [screen.x, screen.y] as [number, number];
+      }
+    throw new Error(`no point in ${code}`);
+  }, code);
+}
+
+async function mockCountries(page: Page) {
+  await page.route("https://visites.23o.dev/visitors**", async (route) => {
+    const days = Number(new URL(route.request().url()).searchParams.get("days"));
+    const k = days === 7 ? 1 : 2;
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        generatedAt: "2026-11-19T12:00:00Z",
+        timezone: "Europe/Paris",
+        days,
+        dates: dates(days),
+        sites: [
+          { id: "portfolio", name: "Portfolio", domain: "yohangouiran.com", visitors: 20 * k, series: Array(days).fill(0), countries: { FR: 12 * k, DE: 3 } },
+          { id: "betterview", name: "BetterView", domain: "betterview.photos", visitors: 30 * k, series: Array(days).fill(0), countries: { US: 20 * k, FR: 4 } },
+        ],
+      }),
+    });
+  });
+}
+
+test("stats page switches to a world map with per-country detail on hover", async ({
+  page,
+}) => {
+  await mockCountries(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/statistiques");
+  await expect(page.locator(".stats-legend-value").first()).toBeVisible();
+  const height = async () =>
+    (await page.locator(".stats-panel").boundingBox())!.height;
+  const graphHeight = await height();
+  await page.getByRole("button", { name: "Carte" }).click();
+  await expect(page.getByRole("button", { name: "Carte" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".stats-chart")).toBeHidden();
+  await expect(page.locator(".stats-map")).toBeVisible();
+  // Même hauteur que le graphique : pas de saut de page en changeant de vue.
+  expect(Math.abs((await height()) - graphHeight)).toBeLessThan(1);
+  await expect(page.locator(".stats-map-hit")).toHaveCount(3);
+
+  // Survol d'un pays : total et détail par site.
+  await page.mouse.move(...(await pointIn(page, "FR")));
+  const tip = page.locator(".stats-map-tooltip");
+  await expect(tip).toContainText("France");
+  await expect(tip).toContainText("28 visiteurs");
+  await expect(tip.locator("li").first()).toContainText("Portfolio24");
+  await expect(tip.locator("li").nth(1)).toContainText("BetterView4");
+
+  // Un pays sans visiteur s'affiche aussi.
+  await page.mouse.move(...(await pointIn(page, "BR")));
+  await expect(tip).toContainText("Brésil");
+  await expect(tip).toContainText("Aucun visiteur");
+
+  // Classement des pays, qui suit la période.
+  const list = page.locator(".stats-countries li[tabindex]");
+  await expect(list.first()).toContainText("États-Unis40");
+  await page.getByRole("button", { name: "7 j" }).click();
+  await expect(list.first()).toContainText("États-Unis20");
+  await list.nth(1).focus();
+  await expect(list.nth(1).locator(".stats-country-card")).toHaveCSS("opacity", "1");
+  await expect(page.locator('.stats-map path.is-active[data-code="FR"]')).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Graphique" }).click();
+  await expect(page.locator(".stats-series path")).toHaveCount(2);
+  await expect(page.locator(".stats-map")).toBeHidden();
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("a tapped country keeps its popover until another tap", async ({ page }) => {
+    await mockCountries(page);
+    await page.goto("/statistiques");
+    await page.getByRole("button", { name: "Carte" }).tap();
+    await expect(page.locator(".stats-map-hit")).toHaveCount(3);
+    const tip = page.locator(".stats-map-tooltip");
+
+    await page.touchscreen.tap(...(await pointIn(page, "US")));
+    await expect(tip).toContainText("États-Unis");
+    await page.waitForTimeout(600);
+    await expect(tip).toContainText("États-Unis");
+
+    // Un autre pays remplace la bulle.
+    await page.touchscreen.tap(...(await pointIn(page, "FR")));
+    await expect(tip).toContainText("France");
+    await expect(tip).not.toContainText("États-Unis");
+
+    // Un appui hors de la carte la ferme.
+    const title = (await page.locator(".stats-total").boundingBox())!;
+    await page.touchscreen.tap(title.x + 10, title.y + 10);
+    await expect(tip).toHaveCount(0);
+  });
 });
