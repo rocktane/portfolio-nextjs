@@ -62,8 +62,16 @@ test("list view stacks a full-width thumbnail above the text on phones", async (
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/projets?vue=liste");
-  const card = await page.locator(".project-list .project-card").first().boundingBox();
-  const [shot] = await shotSizes(page);
-  expect(shot.width).toBeGreaterThan(card!.width - 4);
-  expect(shot.width / shot.height).toBeCloseTo(1.6, 1);
+  // Screenshots and the placeholder of projects without one (Travel Resolver).
+  for (const title of ["Safee", "Travel Resolver"]) {
+    const card = page
+      .locator(".project-list .project-card")
+      .filter({ has: page.getByRole("heading", { name: title }) });
+    const box = (await card.boundingBox())!;
+    const shot = (await card.locator(".project-shot").boundingBox())!;
+    const info = (await card.locator(".project-card-info").boundingBox())!;
+    expect(shot.width, title).toBeGreaterThan(box.width - 4);
+    expect(shot.width / shot.height, title).toBeCloseTo(1.6, 1);
+    expect(shot.y + shot.height, title).toBeLessThanOrEqual(info.y + 1);
+  }
 });
