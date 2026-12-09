@@ -31,7 +31,7 @@ export function isPublished(project: Project): boolean {
 const line = (label: string, value: string | undefined) =>
   value?.trim() ? `- ${label} : ${value.trim()}` : null;
 
-export function projectToMarkdown(project: Project): string {
+export function projectToMarkdown(project: Project, notes?: string): string {
   return [
     `### ${project.title}`,
     project.tagline,
@@ -45,14 +45,20 @@ export function projectToMarkdown(project: Project): string {
     line("Stack", project.stack.join(", ")),
     line("Lien", project.href),
     line("Fiche sur le site", `${SITE_URL}/projets/${project.id}`),
-    line("Précisions", project.assistantNotes),
+    line("Précisions", notes),
   ]
     .filter((part) => part !== null)
     .join("\n");
 }
 
-export function projectsToMarkdown(projects: Project[]): string {
-  return projects.filter(isPublished).map(projectToMarkdown).join("\n\n");
+export function projectsToMarkdown(
+  projects: Project[],
+  notes: ProjectNotes = {},
+): string {
+  return projects
+    .filter(isPublished)
+    .map((project) => projectToMarkdown(project, notes[project.id]))
+    .join("\n\n");
 }
 
 /** Les valeurs « N/A » des données du parcours n'apportent rien au modèle. */
@@ -106,9 +112,13 @@ export function cleanNotes(markdown: string): string {
     .trim();
 }
 
+/** Précisions réservées à l'assistant, par id de projet. */
+export type ProjectNotes = Partial<Record<string, string>>;
+
 export type AssistantSources = {
   notes: string;
   projects: Project[];
+  projectNotes?: ProjectNotes;
   career: CareerEntry[];
   stack: CreditLine[];
 };
@@ -116,6 +126,7 @@ export type AssistantSources = {
 export function buildAssistantDocument({
   notes,
   projects,
+  projectNotes,
   career,
   stack,
 }: AssistantSources): string {
@@ -124,7 +135,7 @@ export function buildAssistantDocument({
     "# Stack technique",
     creditsToMarkdown(stack),
     "# Projets",
-    projectsToMarkdown(projects),
+    projectsToMarkdown(projects, projectNotes),
     "# Parcours",
     careerToMarkdown(career),
   ].join("\n\n");

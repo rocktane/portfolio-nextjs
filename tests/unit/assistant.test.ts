@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { Glob } from "bun";
 import { career } from "../../src/data/career";
 import { projects, technicalCredits } from "../../src/data/projects";
 import {
@@ -25,7 +26,6 @@ import {
   clientIp,
   createRateLimiter,
 } from "../../src/lib/assistant/rate-limit";
-import type { Project } from "../../src/types";
 
 const notes = readFileSync("content/assistant.md", "utf8");
 const document = buildAssistantDocument({
@@ -69,11 +69,13 @@ describe("document de l'assistant", () => {
 
   test("ajoute les notes privées d'un projet, jamais un champ vide", () => {
     const base = projects[0];
-    const withNotes: Project = { ...base, assistantNotes: "Note privée." };
-    expect(projectToMarkdown(withNotes)).toContain(
+    expect(projectToMarkdown(base, "Note privée.")).toContain(
       "- Précisions : Note privée.",
     );
     expect(projectToMarkdown(base)).not.toContain("Précisions");
+    expect(projectsToMarkdown([base], { [base.id]: "Note privée." })).toContain(
+      "- Précisions : Note privée.",
+    );
     expect(projectsToMarkdown([{ ...base, href: undefined }])).not.toContain(
       "- Lien :",
     );
@@ -114,6 +116,16 @@ describe("document de l'assistant", () => {
     // ~4 caractères par token : 20 000 tokens au plus.
     expect(buildInstructions(document).length).toBeLessThan(80_000);
   });
+});
+
+test("seul le code serveur de l'assistant importe les notes privées", async () => {
+  const importers: string[] = [];
+  for await (const file of new Glob("src/**/*.{ts,tsx}").scan(".")) {
+    if (readFileSync(file, "utf8").includes("data/assistant-notes")) {
+      importers.push(file);
+    }
+  }
+  expect(importers).toEqual(["src/lib/assistant/document.ts"]);
 });
 
 describe("garde-fous de la route", () => {
@@ -255,6 +267,27 @@ describe("route /api/chat (modèle simulé)", () => {
 
   test("répond 413 à un corps trop volumineux", async () => {
     expect((await post("x".repeat(70_000), "8.8.8.6")).status).toBe(413);
+  });
+
+  test("arrête de lire un corps en flux qui dépasse la limite", async () => {
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        // Flux sans fin, sans Content-Length : seul le plafond l'arrête.
+        sent += 16_384;
+        controller.enqueue(new Uint8Array(16_384).fill(120));
+      },
+    });
+    const response = await POST(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        headers: { "x-forwarded-for": "8.8.8.5" },
+        body,
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(response.status).toBe(413);
+    expect(sent).toBeLessThan(200_000);
   });
 
   test("répond 429 après 20 questions de la même adresse", async () => {

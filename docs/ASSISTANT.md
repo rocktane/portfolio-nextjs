@@ -18,7 +18,9 @@ Bulle en bas à droite de toutes les pages. Elle répond **uniquement** aux ques
 - **Pas de RAG.** Tout le document (~4 600 tokens aujourd'hui) part dans les consignes. Elles sont identiques d'une requête à l'autre, donc mises en cache par le fournisseur.
 - **Contenu assemblé automatiquement.** `context.ts` lit `src/data/projects.ts`, `src/data/career.ts` et la stack (`technicalCredits`), puis les met en Markdown. Il n'y a ni script ni copie à maintenir.
   - Les projets `unreleased` (« non déployé ») sont écartés.
-  - Le champ optionnel `assistantNotes` d'un projet n'est jamais affiché sur le site. Seul l'assistant le lit.
+  - Les précisions réservées à l'assistant vont dans `src/data/assistant-notes.ts`, par id de projet. Elles ne sont jamais affichées.
+  - Elles ne sont pas un champ de `Project` : `projects.ts` est importé par des composants client et finirait dans le JavaScript du navigateur. Seul `src/lib/assistant/document.ts` importe ce fichier, ce qu'un test unitaire vérifie.
+  - Tout ce que lit l'assistant peut ressortir dans une réponse : n'y mettre que ce qu'on accepte de dire à un visiteur.
 - **`content/assistant.md`** ne contient que ce qui n'existe nulle part ailleurs : bio, FAQ, contact, ton.
   - Les lignes `TODO` et les commentaires HTML sont retirés avant l'envoi. Tant qu'une réponse est en TODO, l'assistant dit qu'il ne la connaît pas et propose le contact.
   - Le fichier est lu avec `fs`. Il est déclaré dans `outputFileTracingIncludes` (`next.config.ts`) pour être déployé avec la route.
@@ -43,7 +45,7 @@ Les deux coûtent, au 9 décembre 2026 : 0,10 $ par million de tokens en entrée
 | Historique transmis | 10 derniers messages (coupé côté client et côté serveur) |
 | Question du visiteur | 500 caractères au plus, sinon **400** (le champ est aussi limité à 500) |
 | Réponse | `maxOutputTokens: 400` |
-| Corps de requête | 64 Ko au plus, sinon **413** |
+| Corps de requête | 64 Ko au plus, sinon **413**. Refus dès `Content-Length`, et lecture du flux arrêtée au-delà de la limite |
 | Contenu accepté | texte seul, rôles `user` et `assistant`. Messages système refusés, fichiers et outils ignorés |
 | Débit | 20 questions par tranche de 10 minutes et par IP (**429**). Limite en mémoire, par instance : c'est un appoint, voir la règle Firewall ci-dessous |
 | Clé | uniquement en variable d'environnement serveur, jamais exposée au client |
