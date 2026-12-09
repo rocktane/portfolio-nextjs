@@ -6,6 +6,7 @@ import {
   saveSidebarCollapsed,
   subscribeSidebar,
 } from "@/lib/sidebar";
+import { Button } from "@/components/ui/button";
 import Icon from "./Icon";
 
 const DESKTOP = "(min-width: 761px)";
@@ -98,9 +99,9 @@ export default function SidebarToggle() {
     ? "Afficher la barre latérale"
     : "Masquer la barre latérale";
   return (
-    <button
+    <Button
+      variant="ghost"
       id="sidebar-toggle"
-      type="button"
       className="sidebar-toggle"
       aria-label={label}
       aria-expanded={!(collapsed && desktop)}
@@ -110,6 +111,6 @@ export default function SidebarToggle() {
       onClick={toggleSidebar}
     >
       <Icon name="sidebar" />
-    </button>
+    </Button>
   );
 }

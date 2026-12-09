@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import Icon from "./Icon";
 export default function ContactActions() {
@@ -19,13 +20,13 @@ export default function ContactActions() {
   return (
     <>
       <div className="contact-actions">
-        <a className="solid-button" href="mailto:dev@yohangouiran.com">
+        <Button render={<a href="mailto:dev@yohangouiran.com" />}>
           Écrire un message
           <Icon name="arrow" />
-        </a>
-        <button type="button" className="outline-button" onClick={copy}>
+        </Button>
+        <Button variant="outline" onClick={copy}>
           {copied ? "Copié !" : "Copier l’adresse"}
-        </button>
+        </Button>
       </div>
       <p className="contact-feedback" role="status">
         {message}

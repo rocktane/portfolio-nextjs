@@ -4,6 +4,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import Icon from "./Icon";
 
 type View = "kanban" | "grille" | "liste";
@@ -26,17 +27,20 @@ export default function ProjectViewSwitch({
     ? ["kanban", "grille", "liste"]
     : ["grille", "liste"];
   return (
-    <div
+    <ToggleGroup
       className="view-switch"
-      role="group"
       aria-label="Présentation des projets"
+      value={[view]}
+      deselectable={false}
+      onValueChange={(value) => {
+        if (value[0]) onChange(value[0] as View);
+      }}
     >
       {modes.map((mode) => (
         <Tooltip key={mode} delay={70} closeOnPress={false}>
           <TooltipTrigger
+            render={<ToggleGroupItem value={mode} />}
             aria-label={`Vue ${mode}`}
-            aria-pressed={view === mode}
-            onClick={() => onChange(mode)}
           >
             <Icon
               name={
@@ -48,11 +52,11 @@ export default function ProjectViewSwitch({
               }
             />
           </TooltipTrigger>
-          <TooltipContent className="view-switch-tooltip" sideOffset={8}>
+          <TooltipContent className="view-switch-tooltip" sideOffset={11}>
             {labels[mode]}
           </TooltipContent>
         </Tooltip>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

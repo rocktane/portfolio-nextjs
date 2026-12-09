@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import type { CatalogApp } from "@/types";
@@ -142,16 +143,15 @@ export default function AppCatalog({ title, apps, noun, emptyTitle }: Props) {
       {!filtered.length && (
         <div className="empty-results">
           <h2>{emptyTitle}</h2>
-          <button
-            type="button"
-            className="outline-button"
+          <Button
+            variant="outline"
             onClick={() => {
               setQuery("");
               setCategory("");
             }}
           >
             Réinitialiser la recherche
-          </button>
+          </Button>
         </div>
       )}
     </section>

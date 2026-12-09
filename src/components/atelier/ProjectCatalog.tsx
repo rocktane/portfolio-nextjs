@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -182,13 +183,9 @@ function CatalogView({
               <div className="empty-results">
                 <Icon name="search" />
                 <h2>Aucun projet trouvé.</h2>
-                <button
-                  className="outline-button"
-                  type="button"
-                  onClick={reset}
-                >
+                <Button variant="outline" onClick={reset}>
                   Réinitialiser la recherche
-                </button>
+                </Button>
               </div>
             )}
           </div>

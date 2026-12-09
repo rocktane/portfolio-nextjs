@@ -1,10 +1,5 @@
 "use client";
-import {
-  useEffect,
-  useRef,
-  useSyncExternalStore,
-  type CSSProperties,
-} from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
@@ -14,6 +9,12 @@ import {
   subscribeTheme,
   type ThemePreference,
 } from "@/lib/theme";
+import { Button } from "@/components/ui/button";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@/components/ui/segmented-control";
 import Icon, { type IconName } from "./Icon";
 const options: { value: ThemePreference; label: string; icon: IconName }[] = [
   { value: "light", label: "Clair", icon: "sun" },
@@ -27,7 +28,6 @@ export default function ThemePicker() {
     readThemePreference,
     serverPreference,
   );
-  const control = useRef<HTMLDivElement>(null);
   const transition = useRef<ViewTransition | null>(null);
   const generation = useRef(0);
   const pathname = usePathname();
@@ -100,70 +100,57 @@ export default function ThemePicker() {
   const next = options[(selected + 1) % options.length];
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         className="theme-cycle"
         aria-label={`Thème : ${current.label}. Passer au thème ${next.label.toLowerCase()}`}
         title={`Thème : ${current.label}`}
         onClick={(event) => choose(next.value, event.currentTarget)}
       >
         <Icon name={current.icon} />
-      </button>
-      <div
-        ref={control}
+      </Button>
+      <SegmentedControl
         className="theme-toggle"
-        role="radiogroup"
         aria-label="Thème"
-        style={{ "--theme-position": selected } as CSSProperties}
+        loop
+        value={preference}
         onKeyDown={(event) => {
-          const keys = [
-            "ArrowLeft",
-            "ArrowRight",
-            "ArrowUp",
-            "ArrowDown",
-            "Home",
-            "End",
-          ];
-          if (!keys.includes(event.key)) return;
+          // UI SDK ne gère pas Début et Fin dans un groupe radio : on les garde.
+          if (event.key !== "Home" && event.key !== "End") return;
           event.preventDefault();
-          const focused = Number(
-            (event.target as HTMLElement).closest("button")?.dataset.index ??
-              selected,
+          const option = options[event.key === "Home" ? 0 : options.length - 1];
+          const item = event.currentTarget.querySelector<HTMLElement>(
+            `[data-value="${option.value}"]`,
           );
-          const next =
-            event.key === "Home"
-              ? 0
-              : event.key === "End"
-                ? 2
-                : (focused +
-                    (["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1) +
-                    3) %
-                  3;
-          const button = control.current?.querySelector<HTMLButtonElement>(
-            `[data-index="${next}"]`,
-          );
-          if (button) {
-            button.focus();
-            choose(options[next].value, button);
-          }
+          if (!item) return;
+          item.focus();
+          choose(option.value, item);
+        }}
+        onValueChange={(value, details) => {
+          if (!value) return;
+          const origin =
+            (details.event?.target as Element | null)?.closest<HTMLElement>(
+              '[data-slot="segmented-control-item"]',
+            ) ??
+            document.querySelector<HTMLElement>(
+              `.theme-toggle [data-value="${value}"]`,
+            );
+          if (origin) choose(value as ThemePreference, origin);
         }}
       >
-        {options.map((option, index) => (
-          <button
+        <SegmentedControlIndicator />
+        {options.map((option) => (
+          <SegmentedControlItem
             key={option.value}
-            data-index={index}
-            type="button"
-            role="radio"
+            value={option.value}
+            data-value={option.value}
             aria-label={option.label}
-            aria-checked={preference === option.value}
-            tabIndex={preference === option.value ? 0 : -1}
             title={option.label}
-            onClick={(event) => choose(option.value, event.currentTarget)}
           >
             <Icon name={option.icon} />
-          </button>
+          </SegmentedControlItem>
         ))}
-      </div>
+      </SegmentedControl>
     </>
   );
 }

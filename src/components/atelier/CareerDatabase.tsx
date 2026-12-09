@@ -11,6 +11,7 @@ import {
   type CareerFilter,
   type CareerSort,
 } from "@/lib/career";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import WorkspaceDialog from "./WorkspaceDialog";
 import Icon from "./Icon";
 import CareerPopover from "./CareerPopover";
@@ -217,59 +218,39 @@ export default function CareerDatabase() {
         <h2>Expériences & formations</h2>
       </div>
       <div className="notion-toolbar">
-        <div
-          className="notion-views"
-          role="tablist"
-          aria-label="Vues du parcours"
+        <Tabs
+          className="contents"
+          value={kind || "all"}
+          onValueChange={(value) =>
+            setKind(!value || value === "all" ? "" : value)
+          }
         >
-          {[
-            ["", "Tout le parcours"],
-            ["Expérience", "Expériences"],
-            ["Formation", "Formations"],
-          ].map(([value, label]) => (
-            <button
-              type="button"
-              key={value}
-              role="tab"
-              tabIndex={kind === value ? 0 : -1}
-              aria-selected={kind === value}
-              aria-controls="career-table"
-              id={`career-tab-${value || "all"}`}
-              onClick={() => setKind(value)}
-              onKeyDown={(event) => {
-                const values = ["", "Expérience", "Formation"];
-                const current = values.indexOf(value);
-                const next =
-                  event.key === "ArrowRight"
-                    ? (current + 1) % values.length
-                    : event.key === "ArrowLeft"
-                      ? (current + values.length - 1) % values.length
-                      : event.key === "Home"
-                        ? 0
-                        : event.key === "End"
-                          ? values.length - 1
-                          : -1;
-                if (next < 0) return;
-                event.preventDefault();
-                setKind(values[next]);
-                event.currentTarget.parentElement
-                  ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
-                  [next]?.focus();
-              }}
-            >
-              <Icon
-                name={
-                  value === "Formation"
-                    ? "graduation"
-                    : value === "Expérience"
-                      ? "briefcase"
-                      : "table"
-                }
-              />
-              {label}
-            </button>
-          ))}
-        </div>
+          <TabsList className="notion-views" aria-label="Vues du parcours">
+            {[
+              ["", "Tout le parcours"],
+              ["Expérience", "Expériences"],
+              ["Formation", "Formations"],
+            ].map(([value, label]) => (
+              <TabsTrigger
+                key={value}
+                value={value || "all"}
+                aria-controls="career-table"
+                id={`career-tab-${value || "all"}`}
+              >
+                <Icon
+                  name={
+                    value === "Formation"
+                      ? "graduation"
+                      : value === "Expérience"
+                        ? "briefcase"
+                        : "table"
+                  }
+                />
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <div className="notion-tools">
           <button
             type="button"

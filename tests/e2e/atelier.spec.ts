@@ -567,7 +567,7 @@ test("try page lists my apps like favorites, with a copyable install command", a
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await page.getByRole("button", { name: /^Raycast/ }).click();
+  await page.getByRole("radio", { name: /^Raycast/ }).click();
   await expect(page.locator(".favorite-card")).toHaveCount(3);
 });
 test("command search supports keyboard, empty states, focus return and navigation", async ({

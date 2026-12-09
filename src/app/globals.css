@@ -604,28 +604,35 @@ input:focus-visible {
   font-size: 13px;
   transition: color 0.2s ease;
 }
-.catalog-filters > button[aria-pressed="true"] {
-  background: var(--selected);
+.catalog-filters > button[data-checked] {
   color: var(--ink);
   font-weight: 700;
 }
-/* Once measured, a single sliding background replaces the per-button one. */
-.catalog-filters[data-indicator] > button[aria-pressed="true"] {
-  background: transparent;
-}
 .catalog-filter-indicator {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: var(--segmented-control-indicator-top);
+  left: var(--segmented-control-indicator-left);
+  width: var(--segmented-control-indicator-width);
+  height: var(--segmented-control-indicator-height);
   background: var(--selected);
   border-radius: 6px;
   pointer-events: none;
-}
-.catalog-filter-indicator[data-animated] {
   transition:
-    transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    top 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    left 0.32s cubic-bezier(0.32, 0.72, 0, 1),
     width 0.32s cubic-bezier(0.32, 0.72, 0, 1),
     height 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.catalog-filter-indicator[data-activation-direction="none"] {
+  transition: none;
+}
+/* Avant la mesure (rendu serveur), le fond reste sur le bouton choisi. */
+.catalog-filters:not(:has(> .catalog-filter-indicator[data-visible]))
+  > button[data-checked] {
+  background: var(--selected);
+}
+.catalog-filter-indicator:not([data-visible]) {
+  display: none;
 }
 /* Reserve the bold width so selecting a filter never shifts its neighbours. */
 .catalog-filter-label,

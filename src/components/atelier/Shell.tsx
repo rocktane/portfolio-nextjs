@@ -11,6 +11,7 @@ import {
 import { projects } from "@/data/projects";
 import { collectionNames, collectionPaths } from "@/lib/atelier";
 import { resetCollectionQuery } from "@/lib/collection-navigation";
+import { Button } from "@/components/ui/button";
 import Brand from "./Brand";
 import CommandPalette from "./CommandPalette";
 import GuestIdentity from "./GuestIdentity";
@@ -70,7 +71,10 @@ export default function Shell({ children }: { children: ReactNode }) {
       width: "100%",
     });
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector('[data-slot="dialog-content"][data-open]')) {
+      if (
+        event.key === "Escape" &&
+        !document.querySelector('[data-slot="dialog-content"][data-open]')
+      ) {
         setOpenPath(null);
         menuButton.current?.focus();
       }
@@ -231,15 +235,16 @@ export default function Shell({ children }: { children: ReactNode }) {
             <div className="header-actions">
               <ThemePicker />
               <CommandPalette />
-              <Link
-                href="/contact"
-                className={`outline-button header-contact${pathname === "/contact" ? " header-contact-hidden" : ""}`}
+              <Button
+                variant="outline"
+                render={<Link href="/contact" />}
+                className={`header-contact${pathname === "/contact" ? " header-contact-hidden" : ""}`}
                 tabIndex={pathname === "/contact" ? -1 : undefined}
                 aria-hidden={pathname === "/contact" ? true : undefined}
               >
                 Se connecter
                 <Icon name="arrow" />
-              </Link>
+              </Button>
             </div>
           </header>
           <main

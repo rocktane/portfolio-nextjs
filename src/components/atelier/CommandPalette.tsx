@@ -149,8 +149,9 @@ export default function CommandPalette() {
         >
           <label className="command-search">
             <Icon name="search" />
+            {/* UI SDK impose type="text" ; render garde le champ de recherche natif. */}
             <CommandInput
-              type="search"
+              render={<input type="search" />}
               aria-label="Rechercher une page, un projet ou une technologie"
               placeholder="Page, projet, technologie…"
             />

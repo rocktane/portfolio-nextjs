@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,11 +47,10 @@ export default async function ProjectPage({ params }: Props) {
           <p>{p.tagline}</p>
         </div>
         {p.href && p.status !== "sunset" && (
-          <a
-            className="solid-button"
-            href={p.href}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Button
+            render={
+              <a href={p.href} target="_blank" rel="noopener noreferrer" />
+            }
           >
             {p.hrefKind === "code"
               ? "Voir le code"
@@ -58,7 +58,7 @@ export default async function ProjectPage({ params }: Props) {
                 ? "Installation"
                 : `Ouvrir ${p.title}`}
             <Icon name="arrow" />
-          </a>
+          </Button>
         )}
       </div>
       <div className="project-detail">

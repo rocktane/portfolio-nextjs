@@ -42,12 +42,6 @@
   border-color: var(--border-strong);
   border-radius: 7px;
 }
-.workspace-header .theme-toggle::before {
-  left: 4px;
-  top: 4px;
-  bottom: 4px;
-  width: calc((100% - 8px) / 3);
-}
 .workspace-header .theme-toggle svg {
   width: 16px;
   height: 16px;
