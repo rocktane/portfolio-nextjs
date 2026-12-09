@@ -10,7 +10,11 @@ export type BoardCard = {
   accent: string;
 };
 export type BoardColumn = { id: string; title: string; cards: BoardCard[] };
-export type ProjectBoard = { columns: BoardColumn[] };
+export type ProjectBoard = {
+  columns: BoardColumn[];
+  /** Projects the visitor's board has already received, so deleted cards stay deleted. */
+  knownProjectIds?: string[];
+};
 const statuses = [
   ["unreleased", "Non publié"],
   ["wip", "En cours"],
@@ -33,6 +37,7 @@ export const initialBoard: ProjectBoard = {
         accent: p.accent,
       })),
   })),
+  knownProjectIds: projects.map((p) => p.id),
 };
 export function isProjectBoard(value: unknown): value is ProjectBoard {
   if (
@@ -42,6 +47,13 @@ export function isProjectBoard(value: unknown): value is ProjectBoard {
     !Array.isArray(value.columns) ||
     value.columns.length < 1 ||
     value.columns.length > 30
+  )
+    return false;
+  if (
+    "knownProjectIds" in value &&
+    value.knownProjectIds !== undefined &&
+    (!Array.isArray(value.knownProjectIds) ||
+      !value.knownProjectIds.every((id: unknown) => typeof id === "string"))
   )
     return false;
   const ids = new Set<string>();
@@ -97,6 +109,7 @@ export function moveBoardCard(
     .find((c) => c.id === cardId);
   if (!card || !board.columns.some((c) => c.id === columnId)) return board;
   return {
+    ...board,
     columns: board.columns.map((c) => {
       const cards = c.cards.filter((p) => p.id !== cardId);
       if (c.id === columnId)
@@ -105,8 +118,32 @@ export function moveBoardCard(
     }),
   };
 }
+/** Adds projects published since the board was saved, in their status column. */
+export function withNewProjects(board: ProjectBoard): ProjectBoard {
+  const known = new Set(
+    board.knownProjectIds ??
+      board.columns.flatMap((c) => c.cards.map((card) => card.projectId)),
+  );
+  const fresh = projects.filter((p) => !known.has(p.id));
+  if (fresh.length === 0 && board.knownProjectIds) return board;
+  const cardIds = new Set(board.columns.flatMap((c) => c.cards.map((k) => k.id)));
+  const columns = board.columns.map((c) => ({ ...c, cards: [...c.cards] }));
+  for (const p of fresh) {
+    if (cardIds.has(`card-${p.id}`)) continue;
+    const initialColumn = initialBoard.columns.find((c) =>
+      c.cards.some((card) => card.projectId === p.id),
+    );
+    const card = initialColumn?.cards.find((k) => k.projectId === p.id);
+    if (!card) continue;
+    (columns.find((c) => c.id === initialColumn?.id) ?? columns[0]).cards.push(
+      card,
+    );
+  }
+  return { columns, knownProjectIds: projects.map((p) => p.id) };
+}
 export const projectBoardStore = createLocalStore(
   "atelier.project-board.v1",
   initialBoard,
   isProjectBoard,
+  withNewProjects,
 );

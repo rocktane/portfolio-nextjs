@@ -5,6 +5,8 @@ export function createLocalStore<T>(
   key: string,
   initial: T,
   validate: (value: unknown) => value is T,
+  /** Brings a stored value up to date with the current code (e.g. new defaults). */
+  upgrade: (value: T) => T = (value) => value,
 ) {
   let current = initial;
   let observed: string | null | undefined;
@@ -18,7 +20,7 @@ export function createLocalStore<T>(
         else {
           try {
             const parsed: unknown = JSON.parse(raw);
-            current = validate(parsed) ? parsed : initial;
+            current = validate(parsed) ? upgrade(parsed) : initial;
           } catch {
             current = initial;
           }

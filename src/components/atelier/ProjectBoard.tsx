@@ -331,7 +331,7 @@ export default function ProjectBoardView({
     );
     if (from !== to)
       commit(
-        { columns: arrayMove(board.columns, from, to) },
+        { ...board, columns: arrayMove(board.columns, from, to) },
         "Colonne déplacée.",
       );
   }
@@ -343,7 +343,7 @@ export default function ProjectBoardView({
         to = board.columns.findIndex((c) => c.id === over.id);
       if (from >= 0 && to >= 0)
         commit(
-          { columns: arrayMove(board.columns, from, to) },
+          { ...board, columns: arrayMove(board.columns, from, to) },
           "Colonne déplacée.",
         );
       return;
@@ -570,7 +570,8 @@ function BoardEditor({
         ].slice(0, 30),
         accent: existing?.accent ?? "#3342d6",
       };
-      let next = {
+      let next: ProjectBoard = {
+        ...board,
         columns: board.columns.map((c) => ({
           ...c,
           cards: c.cards.map((p) => (p.id === card.id ? card : p)),
@@ -578,6 +579,7 @@ function BoardEditor({
       };
       if (!existing)
         next = {
+          ...next,
           columns: next.columns.map((c) =>
             c.id === columnId ? { ...c, cards: [...c.cards, card] } : c,
           ),
@@ -632,6 +634,7 @@ function BoardEditor({
                 onClick={() => {
                   commit(
                     {
+                      ...board,
                       columns: board.columns.filter(
                         (c) => c.id !== editor.column.id,
                       ),
@@ -747,6 +750,7 @@ function BoardEditor({
                   }
                   commit(
                     {
+                      ...board,
                       columns: board.columns.map((c) => ({
                         ...c,
                         cards: c.cards.filter((p) => p.id !== existing.id),
