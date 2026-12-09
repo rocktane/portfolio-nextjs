@@ -115,7 +115,30 @@ const overlays = {
       await page.locator(".mobile-menu-toggle").click();
     },
   ],
+  // Assistant : le serveur doit tourner avec CHAT_MOCK=1 (réponses simulées).
+  "assistant-ferme": ["/projets", async () => {}],
+  "assistant-ouvert": [
+    "/projets",
+    async (page) => {
+      await page.getByRole("button", { name: "Poser une question sur Yohan" }).click();
+      await page.getByRole("textbox", { name: "Votre question" }).waitFor();
+    },
+  ],
+  "assistant-conversation": [
+    "/projets",
+    async (page) => {
+      await page.getByRole("button", { name: "Poser une question sur Yohan" }).click();
+      await page.getByRole("button", { name: "Sur quoi travaille Yohan ?" }).click();
+      await page.getByText("Plus de détails sur").waitFor();
+      await page.getByRole("textbox", { name: "Votre question" }).fill("Est-il disponible ?");
+    },
+  ],
 };
+
+// HIDE_ASSISTANT=1 masque la bulle sur les autres captures, pour vérifier que
+// l'ajout de l'assistant ne déplace rien ailleurs.
+const hideAssistant =
+  process.env.HIDE_ASSISTANT === "1" ? ".assistant-root{display:none!important}" : "";
 
 const browser = await chromium.launch(
   process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -149,7 +172,9 @@ for (const [viewport, size] of Object.entries(viewports)) {
       await page.clock.setFixedTime(new Date("2026-12-01T10:00:00+01:00"));
       try {
         await page.goto(base + path, { waitUntil: "networkidle" });
-        await page.addStyleTag({ content: freeze });
+        await page.addStyleTag({
+          content: name.startsWith("assistant-") ? freeze : freeze + hideAssistant,
+        });
         await settle(page);
         let full = true;
         if (action) {
