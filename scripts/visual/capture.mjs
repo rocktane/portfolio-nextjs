@@ -121,7 +121,7 @@ const overlays = {
     "/projets",
     async (page) => {
       await page.getByRole("button", { name: "Poser une question sur Yohan" }).click();
-      await page.getByRole("textbox", { name: "Votre question" }).waitFor();
+      await page.getByRole("list", { name: "Questions fréquentes" }).waitFor();
     },
   ],
   "assistant-conversation": [

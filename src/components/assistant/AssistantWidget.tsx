@@ -11,6 +11,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import type { AssistantView } from "./AssistantChat";
 
 const loadChat = () => import("./AssistantChat");
 
@@ -27,6 +28,8 @@ const AssistantChat = dynamic(loadChat, {
 
 export default function AssistantWidget() {
   const [open, setOpen] = useState(false);
+  // L'onglet survit à la fermeture du panneau, comme la conversation.
+  const [view, setView] = useState<AssistantView>("home");
 
   return (
     <Popover
@@ -62,27 +65,41 @@ export default function AssistantWidget() {
       </PopoverTrigger>
       <PopoverContent
         className="assistant-panel"
+        data-view={view}
         side="top"
         align="end"
         sideOffset={12}
         collisionPadding={12}
       >
         <header className="assistant-header">
-          <div>
-            <PopoverTitle className="assistant-title">Assistant</PopoverTitle>
-            <PopoverDescription className="assistant-description">
-              Questions sur le parcours, les projets et la disponibilité de
-              Yohan.
-            </PopoverDescription>
+          <div className="assistant-identity">
+            <span className="assistant-avatar" aria-hidden="true">
+              Y
+            </span>
+            <div>
+              <PopoverTitle className="assistant-title">
+                Assistant de Yohan
+              </PopoverTitle>
+              <PopoverDescription className="assistant-description">
+                IA · répond à partir du portfolio
+              </PopoverDescription>
+            </div>
+            <PopoverClose
+              className="assistant-close"
+              aria-label="Fermer l’assistant"
+            >
+              <XIcon aria-hidden="true" />
+            </PopoverClose>
           </div>
-          <PopoverClose
-            className="assistant-close"
-            aria-label="Fermer l’assistant"
-          >
-            <XIcon aria-hidden="true" />
-          </PopoverClose>
+          {view === "home" && (
+            <p className="assistant-hello">
+              Bonjour.
+              <br />
+              Une question sur Yohan&nbsp;?
+            </p>
+          )}
         </header>
-        <AssistantChat />
+        <AssistantChat view={view} onViewChange={setView} />
       </PopoverContent>
     </Popover>
   );

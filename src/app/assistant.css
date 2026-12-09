@@ -1,6 +1,19 @@
 /* Assistant du portfolio : bulle en bas à droite, panneau ancré au-dessus.
    Toutes les couleurs viennent des tokens du site, les deux thèmes suivent. */
 
+/* En-tête vert du panneau. Contrastes vérifiés (WCAG) :
+   texte 7,45:1 (clair) et 8,61:1 (sombre) ; icône de la croix sur son fond
+   4,96:1 et 5,44:1 ; contour de focus dans la couleur du texte de l'en-tête,
+   car le vert habituel du focus disparaît sur ce fond en thème clair. */
+:root {
+  --assistant-hdr: #245b46;
+  --assistant-hdr-ink: #f3faf5;
+}
+:root[data-theme="dark"] {
+  --assistant-hdr: #1d4a37;
+  --assistant-hdr-ink: #e5f0e8;
+}
+
 /* Conteneur sans boîte : il ne porte que `inert` quand le menu mobile est ouvert. */
 .assistant-root {
   display: contents;
@@ -25,6 +38,11 @@
   transition:
     background-color 0.15s,
     transform 0.15s;
+}
+/* En sombre, le vert de la bulle n'atteint que 2,4:1 sur le fond : un
+   contour clair la détache (3,0:1 minimum pour un composant). */
+:root[data-theme="dark"] .assistant-launcher {
+  border-color: var(--border-hover);
 }
 .assistant-launcher:hover {
   background: var(--action-hover);
@@ -59,6 +77,9 @@
   border-radius: 14px;
   box-shadow: 0 16px 48px color-mix(in srgb, var(--ink) 20%, transparent);
 }
+.assistant-panel[data-view="home"] {
+  background: var(--paper);
+}
 @media (max-width: 760px) {
   /* Plein écran sur mobile : la position calculée par UI SDK est écrasée. */
   .assistant-panel {
@@ -77,40 +98,95 @@
 }
 
 .assistant-header {
+  position: relative;
+  flex: none;
+  padding: 16px 16px 18px 18px;
+  color: var(--assistant-hdr-ink);
+  background: var(--assistant-hdr);
+  isolation: isolate;
+}
+/* Les courbes de niveau du fond du site, en clair sur le vert. */
+.assistant-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--assistant-hdr-ink);
+  opacity: 0.1;
+  -webkit-mask-image: url("/images/topography.svg");
+  mask-image: url("/images/topography.svg");
+  -webkit-mask-size: 520px 520px;
+  mask-size: 520px 520px;
+  -webkit-mask-position: 60% 30%;
+  mask-position: 60% 30%;
+}
+.assistant-panel[data-view="home"] .assistant-header {
+  padding-bottom: 58px;
+}
+.assistant-identity {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 14px 12px 16px;
-  border-bottom: 1px solid var(--border);
+  align-items: center;
+  gap: 10px;
+}
+.assistant-identity > div {
+  flex: 1;
+  min-width: 0;
+}
+.assistant-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--avatar-ink);
+  font-family: "Space Grotesk", var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--avatar-bg);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--assistant-hdr);
 }
 .assistant-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
-.assistant-description {
-  margin: 2px 0 0;
-  color: var(--ink-secondary);
-  font-size: 12.5px;
-  line-height: 1.4;
+/* Couleur explicite : la classe du composant (text-muted-foreground) donnait
+   du vert sur vert. 85 % de l'encre de l'en-tête : 5,9:1 (clair), 6,7:1 (sombre). */
+.assistant-header .assistant-description {
+  margin: 1px 0 0;
+  color: color-mix(in srgb, var(--assistant-hdr-ink) 85%, var(--assistant-hdr));
+  font-size: 12px;
+  line-height: 1.35;
+}
+.assistant-hello {
+  margin: 18px 0 0;
+  font-family: "Space Grotesk", var(--font-sans);
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
 }
 .assistant-close {
   display: grid;
   flex: none;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  color: var(--ink-secondary);
-  background: transparent;
+  color: var(--assistant-hdr-ink);
+  background: color-mix(in srgb, #fff 16%, var(--assistant-hdr));
   border: 0;
   border-radius: 8px;
   cursor: pointer;
 }
 .assistant-close:hover {
-  color: var(--ink);
-  background: var(--hover);
+  background: color-mix(in srgb, #fff 26%, var(--assistant-hdr));
+}
+.assistant-header :focus-visible {
+  outline: 2px solid var(--assistant-hdr-ink);
+  outline-offset: 2px;
 }
 .assistant-close svg {
   width: 18px;
@@ -132,37 +208,171 @@
   gap: 12px;
   padding: 16px;
 }
-.assistant-intro {
+.assistant-tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.assistant-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.assistant-view[hidden] {
+  display: none;
+}
+
+/* Accueil : les cartes chevauchent le bas de l'en-tête. */
+.assistant-home {
+  position: relative;
   display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 10px;
+  margin-top: -44px;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+}
+.assistant-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.assistant-ask {
+  display: flex;
+  align-items: center;
   gap: 12px;
-  font-size: 14px;
-  line-height: 1.5;
+  width: 100%;
+  padding: 14px 14px 14px 16px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.assistant-intro p {
-  margin: 0;
+.assistant-ask:hover {
+  border-color: var(--border-hover);
 }
-.assistant-suggestions {
+.assistant-ask-text {
   display: grid;
-  gap: 8px;
+  flex: 1;
+  gap: 2px;
+}
+.assistant-ask-text strong {
+  font-size: 14.5px;
+}
+.assistant-ask-text span {
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+.assistant-ask-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--on-action);
+  background: var(--action);
+  border-radius: 10px;
+}
+.assistant-ask:hover .assistant-ask-icon {
+  background: var(--action-hover);
+}
+.assistant-ask-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.assistant-faq {
+  padding: 6px;
+}
+.assistant-faq-title {
+  margin: 0;
+  padding: 8px 10px 4px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.assistant-faq ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.assistant-suggestions button {
+.assistant-faq button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
-  padding: 9px 12px;
+  padding: 10px;
   color: var(--ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: left;
-  background: var(--button-surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
   cursor: pointer;
 }
-.assistant-suggestions button:hover {
-  background: var(--hover);
-  border-color: var(--border-hover);
+.assistant-faq button:hover {
+  background: var(--button-surface);
+}
+.assistant-faq button svg {
+  width: 16px;
+  height: 16px;
+  color: var(--subtle-ink);
+}
+.assistant-home-note {
+  margin: 2px 4px 0;
+  color: var(--subtle-ink);
+  font-size: 11.5px;
+}
+.assistant-home-note a {
+  color: var(--link-strong);
+  font-weight: 600;
+}
+
+/* Barre d'onglets du bas, comme une messagerie. */
+.assistant-nav {
+  display: flex;
+  flex: none;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+.assistant-nav [role="tab"] {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 0 9px;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.assistant-nav [role="tab"]:hover {
+  color: var(--ink);
+}
+.assistant-nav [role="tab"][aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.assistant-nav [role="tab"]:focus-visible {
+  outline-offset: -3px;
+}
+.assistant-nav svg {
+  width: 19px;
+  height: 19px;
+}
+
+.assistant-intro {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
 .assistant-bubble [data-slot="bubble-content"] {
@@ -277,7 +487,7 @@
 }
 
 .assistant-form {
-  padding: 10px 12px 0;
+  padding: 10px 12px 8px;
   border-top: 1px solid var(--border);
 }
 .assistant-input {
@@ -330,22 +540,4 @@
 }
 .assistant-counter[data-near] {
   color: var(--warning);
-}
-
-.assistant-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 14px 12px;
-  color: var(--subtle-ink);
-  font-size: 11.5px;
-}
-.assistant-footer a {
-  color: var(--link-strong);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.assistant-footer a:hover {
-  color: var(--link-hover);
 }

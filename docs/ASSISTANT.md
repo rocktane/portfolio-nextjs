@@ -6,8 +6,8 @@ Bulle en bas à droite de toutes les pages. Elle répond **uniquement** aux ques
 
 | Élément | Fichier |
 | --- | --- |
-| Widget (bulle, panneau, suggestions) | `src/components/assistant/AssistantWidget.tsx` |
-| Conversation (`useChat`, rendu Markdown) | `src/components/assistant/AssistantChat.tsx`, chargé à la première ouverture |
+| Widget (bulle, panneau, en-tête vert) | `src/components/assistant/AssistantWidget.tsx` |
+| Onglets Accueil et Conversation (`useChat`, rendu Markdown) | `src/components/assistant/AssistantChat.tsx`, chargé à la première ouverture |
 | Route | `src/app/api/chat/route.ts` |
 | Document envoyé au modèle | `src/lib/assistant/context.ts` + `content/assistant.md` |
 | Consignes | `src/lib/assistant/prompt.ts` |
@@ -28,6 +28,17 @@ Bulle en bas à droite de toutes les pages. Elle répond **uniquement** aux ques
   - `streamText`, avec `instructions` (l'ancien `system`) et `toUIMessageStream` + `createUIMessageStreamResponse` : `toUIMessageStreamResponse()` est déprécié en v7.
   - Côté client, `useChat` avec une instance `Chat` unique : la conversation survit à la fermeture du panneau et à la navigation.
   - Le modèle se choisit avec `CHAT_MODEL` (défaut `anthropic/claude-haiku-5.5`).
+
+### Interface
+
+- Design « messagerie », inspiré d'Intercom. L'**Accueil** montre une carte « Poser une question » et les questions fréquentes. La **Conversation** contient le fil et la saisie. On passe de l'un à l'autre par les onglets du bas.
+- Une question fréquente cliquée ouvre directement la conversation. L'onglet ouvert reste le même après fermeture du panneau.
+- Contrastes de l'en-tête vert, vérifiés aux normes WCAG :
+  - Texte : 7,45:1 en clair, 8,61:1 en sombre.
+  - Description : 5,9:1 en clair, 6,7:1 en sombre.
+  - Croix de fermeture : 4,96:1 en clair, 5,44:1 en sombre (3,9:1 au survol).
+  - Le contour de focus prend la couleur du texte de l'en-tête : le vert habituel du focus y est invisible en clair (1:1).
+  - En sombre, la bulle a un contour clair, car son vert n'atteint que 2,4:1 sur le fond.
 
 ### Réglages par modèle
 

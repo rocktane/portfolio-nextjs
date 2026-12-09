@@ -7,6 +7,8 @@ const launcher = (page: Page) =>
 const question = (page: Page) =>
   page.getByRole("textbox", { name: "Votre question" });
 const panel = (page: Page) => page.locator(".assistant-panel");
+const ask = (page: Page) =>
+  page.getByRole("button", { name: /^Poser une question/ });
 
 test.describe("assistant du portfolio", () => {
   test("répond à une suggestion en flux, avec des liens cliquables", async ({
@@ -14,13 +16,14 @@ test.describe("assistant du portfolio", () => {
   }) => {
     await page.goto("/projets");
     await launcher(page).click();
-    await expect(question(page)).toBeFocused();
+    await expect(ask(page)).toBeFocused();
     await expect(
-      page.getByRole("heading", { name: "Assistant" }),
+      page.getByRole("heading", { name: "Assistant de Yohan" }),
     ).toBeVisible();
+    await expect(panel(page)).toContainText("Une question sur Yohan");
 
     const suggestions = page
-      .getByRole("list", { name: "Suggestions" })
+      .getByRole("list", { name: "Questions fréquentes" })
       .getByRole("button");
     await expect(suggestions).toHaveText([
       "Sur quoi travaille Yohan ?",
@@ -43,9 +46,19 @@ test.describe("assistant du portfolio", () => {
     );
     await expect(answer.locator("li")).toHaveCount(2);
     await expect(answer.locator("strong")).toHaveText("Brower");
-    await expect(page.getByRole("list", { name: "Suggestions" })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("list", { name: "Questions fréquentes" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("tab", { name: "Conversation" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(question(page)).toBeFocused();
+
+    // L'accueil propose ensuite de reprendre la conversation.
+    await page.getByRole("tab", { name: "Accueil" }).click();
+    await expect(
+      page.getByRole("button", { name: /Reprendre la conversation/ }),
+    ).toBeVisible();
   });
 
   test("se pilote au clavier : Entrée envoie, Échap ferme et rend le focus", async ({
@@ -53,6 +66,8 @@ test.describe("assistant du portfolio", () => {
   }) => {
     await page.goto("/contact");
     await launcher(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(ask(page)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(question(page)).toBeFocused();
 
@@ -94,6 +109,7 @@ test.describe("assistant du portfolio", () => {
   test("limite la question à 500 caractères", async ({ page, request }) => {
     await page.goto("/");
     await launcher(page).click();
+    await ask(page).click();
     await question(page).fill("x".repeat(600));
     await expect(question(page)).toHaveValue("x".repeat(500));
     await expect(page.locator(".assistant-counter")).toHaveText("500/500");
@@ -146,7 +162,7 @@ test.describe("assistant du portfolio", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await launcher(page).click();
-    await expect(question(page)).toBeFocused();
+    await expect(ask(page)).toBeFocused();
     const box = await panel(page).boundingBox();
     expect(box).toEqual({ x: 0, y: 0, width: 390, height: 844 });
   });
