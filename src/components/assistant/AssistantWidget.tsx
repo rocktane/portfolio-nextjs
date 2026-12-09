@@ -1,0 +1,89 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { MessageCircleIcon, XIcon } from "lucide-react";
+import { PopoverClose } from "@ui-sdk/react/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+
+const loadChat = () => import("./AssistantChat");
+
+/** La conversation (useChat, rendu Markdown) n'est chargée qu'à la première
+ *  ouverture, ou dès que le pointeur ou le focus approche de la bulle. */
+const AssistantChat = dynamic(loadChat, {
+  ssr: false,
+  loading: () => (
+    <p className="assistant-loading" role="status">
+      Chargement…
+    </p>
+  ),
+});
+
+export default function AssistantWidget() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next, details) => {
+        // Un lien ouvert dans un nouvel onglet ou un clic dans la page ne
+        // ferment pas la conversation : seuls Échap, la croix et la bulle.
+        if (
+          !next &&
+          (details.reason === "focus-out" ||
+            details.reason === "window-blur" ||
+            details.reason === "outside-press")
+        ) {
+          details.cancel();
+          return;
+        }
+        setOpen(next);
+      }}
+    >
+      <PopoverTrigger
+        className="assistant-launcher"
+        aria-label={
+          open ? "Fermer l’assistant" : "Poser une question sur Yohan"
+        }
+        onPointerEnter={() => void loadChat()}
+        onFocus={() => void loadChat()}
+      >
+        {open ? (
+          <XIcon aria-hidden="true" />
+        ) : (
+          <MessageCircleIcon aria-hidden="true" />
+        )}
+      </PopoverTrigger>
+      <PopoverContent
+        className="assistant-panel"
+        side="top"
+        align="end"
+        sideOffset={12}
+        collisionPadding={12}
+      >
+        <header className="assistant-header">
+          <div>
+            <PopoverTitle className="assistant-title">Assistant</PopoverTitle>
+            <PopoverDescription className="assistant-description">
+              Questions sur le parcours, les projets et la disponibilité de
+              Yohan.
+            </PopoverDescription>
+          </div>
+          <PopoverClose
+            className="assistant-close"
+            aria-label="Fermer l’assistant"
+          >
+            <XIcon aria-hidden="true" />
+          </PopoverClose>
+        </header>
+        <AssistantChat />
+      </PopoverContent>
+    </Popover>
+  );
+}

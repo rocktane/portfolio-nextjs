@@ -23,5 +23,7 @@ export default defineConfig({
         url: "http://localhost:3101",
         reuseExistingServer: false,
         timeout: 90000,
+        // L'assistant répond avec le modèle simulé : aucun test ne dépend d'une clé.
+        env: { CHAT_MOCK: "1" },
       },
 });
