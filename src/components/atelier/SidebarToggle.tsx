@@ -81,7 +81,7 @@ export default function SidebarToggle() {
         event.shiftKey ||
         event.key.toLowerCase() !== "b" ||
         !matchMedia(DESKTOP).matches ||
-        document.querySelector("dialog[open]")
+        document.querySelector('[data-slot="dialog-content"][data-open]')
       )
         return;
       const target = event.target as HTMLElement | null;

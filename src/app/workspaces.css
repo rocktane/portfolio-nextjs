@@ -105,8 +105,10 @@
 .workspace-menu {
   position: relative;
 }
-.workspace-menu > summary {
-  list-style: none;
+.workspace-menu > [data-slot="menu-trigger"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
   width: 30px;
   height: 28px;
   display: grid;
@@ -115,25 +117,20 @@
   cursor: pointer;
   font-weight: 700;
 }
-.workspace-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.workspace-menu > summary:hover {
+.workspace-menu > [data-slot="menu-trigger"]:hover {
   background: var(--hover);
 }
 .workspace-menu-content {
-  position: absolute;
-  top: 32px;
-  right: 0;
+  margin: 0;
   width: 210px;
-  z-index: 5;
   border: 1px solid var(--kb-border, var(--border));
   background: var(--kb-card, var(--card));
   border-radius: 7px;
   padding: 5px;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 15%, transparent);
 }
-.workspace-menu-content button {
+.workspace-menu-content [data-slot="menu-item"] {
+  cursor: pointer;
   display: block;
   width: 100%;
   border: 0;
@@ -143,7 +140,7 @@
   border-radius: 4px;
   font-size: 14px;
 }
-.workspace-menu-content button:hover {
+.workspace-menu-content [data-slot="menu-item"][data-highlighted] {
   background: var(--kb-hover, var(--hover));
 }
 /* Angular board interactions, using the portfolio's shared theme. */
@@ -1139,6 +1136,7 @@
 }
 /* Property menus float over the database, as in Notion. */
 .notion-control-panel {
+  max-height: var(--available-height);
   position: fixed;
   z-index: 75;
   width: min(380px, calc(100vw - 32px));
@@ -1354,10 +1352,7 @@
   color: var(--ink);
 }
 .view-switch-tooltip {
-  position: absolute;
-  z-index: 2;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%);
+  margin: 0;
   padding: 5px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;

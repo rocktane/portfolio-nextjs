@@ -70,7 +70,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       width: "100%",
     });
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
+      if (event.key === "Escape" && !document.querySelector('[data-slot="dialog-content"][data-open]')) {
         setOpenPath(null);
         menuButton.current?.focus();
       }

@@ -1,4 +1,4 @@
-@layer ui-sdk;
+@import "@ui-sdk/core/layer.css";
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -1860,9 +1860,6 @@ input:focus-visible {
 .command-dialog::backdrop {
   background: var(--overlay);
 }
-body:has(.command-dialog[open]) {
-  overflow: hidden;
-}
 .command-heading {
   display: flex;
   justify-content: space-between;
@@ -1907,13 +1904,16 @@ body:has(.command-dialog[open]) {
   outline: none;
 }
 .command-results {
-  list-style: none;
-  padding: 0;
   margin: 14px 0 0;
   max-height: min(390px, calc(100dvh - 260px));
   overflow-y: auto;
 }
-.command-results button {
+.command-results [data-slot="command-item"] {
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
   display: flex;
   width: 100%;
   align-items: center;
@@ -1925,10 +1925,10 @@ body:has(.command-dialog[open]) {
   background: transparent;
   padding: 11px 10px;
 }
-.command-results button[aria-selected="true"] {
+.command-results [data-slot="command-item"][data-highlighted] {
   background: var(--surface);
 }
-.command-results button > span {
+.command-results [data-slot="command-item"] > span {
   min-width: 0;
 }
 .command-results small {
@@ -1947,8 +1947,11 @@ body:has(.command-dialog[open]) {
   font-size: 12px;
 }
 .command-feedback:not(:empty),
-.command-empty {
+.command-empty[data-empty] {
   margin-top: 14px;
+}
+.command-empty:not([data-empty]) {
+  display: none;
 }
 .tool-feedback {
   margin-top: 15px;
@@ -2705,4 +2708,26 @@ button.marseille-weather:focus-visible {
   html {
     @apply font-sans;
   }
+}
+
+/* UI SDK rend les dialogues en div[popover] : reprendre les bornes que le
+   navigateur donnait à <dialog> ouvert en modal. */
+:where([data-slot="dialog-content"]) {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: calc(100% - 6px - 2em);
+  max-height: calc(100% - 6px - 2em);
+  width: fit-content;
+  height: fit-content;
+}
+
+/* Les popups UI SDK portent l'attribut popover, dont le style navigateur
+   impose color: CanvasText ; garder la couleur héritée comme avant. */
+:where(
+    [data-slot="popover-content"],
+    [data-slot="menu-content"],
+    [data-slot="tooltip-content"]
+  ) {
+  color: inherit;
 }

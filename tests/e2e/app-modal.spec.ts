@@ -32,7 +32,7 @@ test("modal keeps background geometry, traps focus, animates closure and restore
   await page.mouse.wheel(0, 700);
   expect(await page.evaluate(() => scrollY)).toBe(scroll);
   await page.keyboard.press("Escape");
-  await expect(dialog).toHaveAttribute("data-closing", "true");
+  await expect(dialog).toHaveAttribute("data-ending-style", "");
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
   expect(await page.evaluate(() => scrollY)).toBe(scroll);

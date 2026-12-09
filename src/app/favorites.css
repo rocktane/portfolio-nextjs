@@ -177,10 +177,10 @@ button.favorite-get {
   background: #061b1866;
   animation: app-backdrop-in 180ms ease-out both;
 }
-.app-modal[data-closing] {
+.app-modal[data-ending-style] {
   animation: app-modal-out 180ms ease-in both;
 }
-.app-modal[data-closing]::backdrop {
+.app-modal[data-ending-style]::backdrop {
   animation: app-backdrop-out 180ms ease-in both;
 }
 .app-detail-inner {

@@ -38,6 +38,12 @@ import {
   type BoardColumn,
   type ProjectBoard,
 } from "@/lib/project-board";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import WorkspaceDialog from "./WorkspaceDialog";
 import Icon from "./Icon";
 
@@ -228,31 +234,31 @@ function Column({
         </button>
         <h2>{column.title}</h2>
         <span className="kb-count">{column.cards.length}</span>
-        <details className="workspace-menu">
-          <summary aria-label={`Actions de la colonne ${column.title}`}>
-            ⋯
-          </summary>
-          <div
-            className="workspace-menu-content"
-            onClick={(event) => {
-              if (event.target instanceof HTMLButtonElement)
-                event.currentTarget.closest("details")?.removeAttribute("open");
-            }}
-          >
-            <button type="button" onClick={onEdit}>
-              Renommer
-            </button>
-            <button type="button" onClick={() => onMove(-1)}>
-              Déplacer à gauche
-            </button>
-            <button type="button" onClick={() => onMove(1)}>
-              Déplacer à droite
-            </button>
-            <button type="button" className="danger-text" onClick={onDelete}>
-              Supprimer la colonne
-            </button>
+        <DropdownMenu>
+          <div className="workspace-menu">
+            <DropdownMenuTrigger
+              aria-label={`Actions de la colonne ${column.title}`}
+            >
+              ⋯
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="workspace-menu-content"
+              align="end"
+              sideOffset={4}
+            >
+              <DropdownMenuItem onSelect={onEdit}>Renommer</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onMove(-1)}>
+                Déplacer à gauche
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onMove(1)}>
+                Déplacer à droite
+              </DropdownMenuItem>
+              <DropdownMenuItem className="danger-text" onSelect={onDelete}>
+                Supprimer la colonne
+              </DropdownMenuItem>
+            </DropdownMenuContent>
           </div>
-        </details>
+        </DropdownMenu>
       </header>
       <SortableContext
         items={column.cards.map((c) => c.id)}

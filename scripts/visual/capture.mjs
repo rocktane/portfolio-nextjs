@@ -80,13 +80,13 @@ const overlays = {
     async (page) => {
       const kanban = page.getByRole("button", { name: "Vue kanban" });
       if (await kanban.isVisible()) await kanban.click();
-      await page.locator("summary[aria-label^='Actions de la colonne']").first().click();
+      await page.locator("[aria-label^='Actions de la colonne']").first().click();
     },
   ],
   "overlay-vue-tooltip": [
     "/projets",
     async (page) => {
-      await page.getByRole("button", { name: "Vue grille" }).focus();
+      await page.getByRole("button", { name: "Vue grille" }).hover();
     },
   ],
   "overlay-parcours-filtre": [
