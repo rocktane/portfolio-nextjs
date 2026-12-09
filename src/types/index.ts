@@ -45,6 +45,9 @@ export interface Project {
   platform?: string;
   /** Présent dans le carrousel d'accueil. */
   hero?: boolean;
+  /** Précisions pour l'assistant du portfolio. Jamais affichées sur le site :
+   *  seul le chatbot les lit, en plus des champs publics. */
+  assistantNotes?: string;
 }
 
 /** Une ligne du parcours ou de la stack. */
