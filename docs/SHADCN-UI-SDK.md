@@ -115,15 +115,38 @@ annonces, en bêta. Le gain est faible et le risque de régression élevé sur u
 fonction testée. **Décision : garder dnd-kit et le hook de déplacement libre**,
 et revoir la question quand UI SDK sera stable.
 
-## Manques de la base UI SDK constatés
+## Manques et API instables de la base UI SDK constatés
 
-- Pas de `segmented-control` dans le registre shadcn alors que UI SDK en fournit
-  un : écrit à la main dans `src/components/ui/segmented-control.tsx`, sur le
-  modèle des autres composants.
-- Le contenu des popups n'est pas un `<dialog>` mais une `div role="dialog"` dans
-  le top layer : les sélecteurs `dialog[open]` et `::backdrop` du site doivent
-  être adaptés (`[data-slot="dialog-content"]`).
-- (Complété pendant la migration, voir « Bilan ».)
+Version `0.1.0-beta.24`. Chaque point est contourné dans le code, avec un
+commentaire court à l'endroit concerné.
+
+- **Pas de `<dialog>`.** `DialogContent`, `PopoverContent`, `MenuContent` et
+  `TooltipContent` rendent une `div` avec `popover="manual"` dans le top layer.
+  Le style navigateur de `[popover]` diffère de celui de `<dialog>` ouvert en
+  modal : bornes (`position`, `inset`, `margin`, `max-width`, `max-height`,
+  `fit-content`) et `color: CanvasText`. Ces valeurs sont reprises en CSS à
+  spécificité nulle dans `globals.css`. Les sélecteurs `dialog[open]` du site
+  sont devenus `[data-slot="dialog-content"][data-open]`.
+- **`shadcn init` n'importe pas la couche UI SDK.** Il écrit seulement
+  `@layer ui-sdk;` ; on importe `@ui-sdk/core/layer.css` comme le demande la doc.
+- **`CommandInput` écrase la prop `type`** (toujours `text`) ; `render={<input
+  type="search" />}` garde le champ de recherche natif et sa croix.
+- **Échap dans `Command`** vide d'abord la recherche au lieu de fermer : la
+  palette intercepte Échap en phase de capture pour garder l'ancien comportement.
+- **`shortcut="mod+k"`** ne réagit qu'à ⌘ sur Mac et Ctrl ailleurs ; la palette
+  garde son écouteur pour accepter les deux partout.
+- **Un popover monté déjà ouvert ne prend pas le focus** (comportement
+  documenté) : `CareerPopover` place le focus lui-même.
+- **`SegmentedControl` ne gère pas Début/Fin** ; ajoutés sur le choix du thème.
+- **Pas de `segmented-control` dans le registre shadcn** : écrit à la main.
+- **Les popups sont positionnés au pixel entier** : l'infobulle du sélecteur de
+  vue est décalée de 0,34 px par rapport à avant.
+- **`message-scroller`** exige `MessageScrollerProvider` autour de
+  `MessageScroller` (erreur à l'exécution sinon), et apporte `@shadcn/react`
+  avec un `^` (épinglé en `0.3.1`).
+- **`shadcn add` des composants de chat** dépend des variantes et tailles nova de
+  `Button` (`secondary`, `icon-sm`…) : `Button` garde donc les variantes shadcn,
+  et le site utilise des variantes à part (`site`, `site-outline`, `plain`).
 
 ## Découpage en étapes (un commit par famille)
 
@@ -147,3 +170,43 @@ les composants shadcn `message-scroller`, `message`, `bubble` et `input-group`
 sont installés, compilent et suivent les thèmes du site, sans être utilisés. Pas
 de widget, pas de route API, pas de LLM. `src/data/projects.ts` et
 `src/data/career.ts` gardent leur structure.
+
+## Bilan
+
+### Ce qui a changé
+
+- `src/components/ui/` : dialog, command, popover, dropdown-menu, tooltip,
+  button, toggle, toggle-group, tabs, segmented-control, et pour le chat
+  message-scroller, message, bubble, input-group, input, textarea. Les
+  composants utilisés par le site sont restylés aux classes du site (pas de
+  classes nova) ; ceux du chat gardent le style nova, branché sur les tokens.
+- Logique maison supprimée : `showModal` et verrous de scroll à la main, retour
+  de focus, fermeture au clic extérieur, minuterie de fermeture animée de
+  `AppModal`, combobox et listbox de la palette, positionnement et fermeture de
+  `CareerPopover`, `<details>` du menu de colonne, minuterie et position de
+  l'infobulle, mesure de l'indicateur des filtres, `radiogroup` du thème et
+  `tablist` du parcours écrits à la main.
+- `ProjectViewSwitch` passe de boutons à bascule à un `ToggleGroup` (une seule
+  tabulation, flèches) ; les filtres des catalogues passent de boutons
+  `aria-pressed` à un groupe radio (`SegmentedControl`).
+
+### Tests
+
+`bun run typecheck`, `bun run lint`, `bun test` (25) et `bun run test:e2e` (84)
+passent. Tests e2e adaptés : rôle `menuitem` du menu de colonne, rôle `radio`
+des filtres, `data-ending-style` à la place de `data-closing`, verrou de scroll
+vérifié par son effet plutôt que par `body { position: fixed }`. Trois tests
+attendaient 18 cartes alors que `main` en a 19 (échec déjà présent sur `main`) :
+corrigé à part. Un passage clavier (24 vérifications : palette, onglets,
+popover, dialogue, vues, infobulle, menu, thème, filtres, modale, barre
+latérale) passe sur le build de production.
+
+### Captures
+
+`scripts/visual/run.sh` construit, démarre le site, capture 82 vues (10 pages ×
+2 largeurs × 2 thèmes, et 11 états ouverts) et écrit
+`screenshots/compare.html`. 76 captures sont identiques au pixel ; 6 diffèrent
+de moins de 0,05 % : l'infobulle du sélecteur de vue (arrondi au pixel entier
+de UI SDK) et le texte du menu de colonne (décalage sous le pixel, les entrées
+étant des `div` au lieu de `button`).
+
