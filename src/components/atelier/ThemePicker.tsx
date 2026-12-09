@@ -101,7 +101,7 @@ export default function ThemePicker() {
   return (
     <>
       <Button
-        variant="ghost"
+        variant="plain"
         className="theme-cycle"
         aria-label={`Thème : ${current.label}. Passer au thème ${next.label.toLowerCase()}`}
         title={`Thème : ${current.label}`}

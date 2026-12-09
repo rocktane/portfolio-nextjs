@@ -236,7 +236,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               <ThemePicker />
               <CommandPalette />
               <Button
-                variant="outline"
+                variant="site-outline"
                 render={<Link href="/contact" />}
                 className={`header-contact${pathname === "/contact" ? " header-contact-hidden" : ""}`}
                 tabIndex={pathname === "/contact" ? -1 : undefined}

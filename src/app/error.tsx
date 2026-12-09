@@ -11,8 +11,10 @@ export default function Error({
     <section className="error-page" role="alert">
       <h1>Impossible d’afficher cette page.</h1>
       <div className="contact-actions">
-        <Button onClick={reset}>Réessayer</Button>
-        <Button variant="outline" render={<Link href="/" />}>
+        <Button variant="site" onClick={reset}>
+          Réessayer
+        </Button>
+        <Button variant="site-outline" render={<Link href="/" />}>
           Revenir aux projets
         </Button>
       </div>

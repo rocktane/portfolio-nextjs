@@ -183,7 +183,7 @@ function CatalogView({
               <div className="empty-results">
                 <Icon name="search" />
                 <h2>Aucun projet trouvé.</h2>
-                <Button variant="outline" onClick={reset}>
+                <Button variant="site-outline" onClick={reset}>
                   Réinitialiser la recherche
                 </Button>
               </div>

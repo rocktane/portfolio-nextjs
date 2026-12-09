@@ -100,7 +100,7 @@ export default function SidebarToggle() {
     : "Masquer la barre latérale";
   return (
     <Button
-      variant="ghost"
+      variant="plain"
       id="sidebar-toggle"
       className="sidebar-toggle"
       aria-label={label}

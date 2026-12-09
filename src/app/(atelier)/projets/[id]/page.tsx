@@ -48,6 +48,7 @@ export default async function ProjectPage({ params }: Props) {
         </div>
         {p.href && p.status !== "sunset" && (
           <Button
+            variant="site"
             render={
               <a href={p.href} target="_blank" rel="noopener noreferrer" />
             }

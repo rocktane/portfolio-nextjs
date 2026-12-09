@@ -144,7 +144,7 @@ export default function AppCatalog({ title, apps, noun, emptyTitle }: Props) {
         <div className="empty-results">
           <h2>{emptyTitle}</h2>
           <Button
-            variant="outline"
+            variant="site-outline"
             onClick={() => {
               setQuery("");
               setCategory("");

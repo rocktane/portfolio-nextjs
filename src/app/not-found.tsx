@@ -5,7 +5,9 @@ export default function NotFound() {
     <section className="error-page">
       <span>404</span>
       <h1>Page introuvable.</h1>
-      <Button render={<Link href="/" />}>Revenir aux projets</Button>
+      <Button variant="site" render={<Link href="/" />}>
+        Revenir aux projets
+      </Button>
     </section>
   );
 }

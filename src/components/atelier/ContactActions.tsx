@@ -20,11 +20,14 @@ export default function ContactActions() {
   return (
     <>
       <div className="contact-actions">
-        <Button render={<a href="mailto:dev@yohangouiran.com" />}>
+        <Button
+          variant="site"
+          render={<a href="mailto:dev@yohangouiran.com" />}
+        >
           Écrire un message
           <Icon name="arrow" />
         </Button>
-        <Button variant="outline" onClick={copy}>
+        <Button variant="site-outline" onClick={copy}>
           {copied ? "Copié !" : "Copier l’adresse"}
         </Button>
       </div>
