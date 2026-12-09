@@ -1,13 +1,19 @@
+@layer ui-sdk;
+
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 :root {
   color-scheme: light;
   --paper: #f5f7f4;
   --surface: #e5eee7;
   --ink: #193e32;
-  --secondary: #52695d;
+  --ink-secondary: #52695d;
   --forest: #245b46;
   --line: #d5e0d6;
-  --accent: #e6ab69;
+  --accent-warm: #e6ab69;
   --header-height: 76px;
   --sidebar-width: 244px;
 }
@@ -216,7 +222,7 @@ input:focus-visible {
 .guest-role {
   display: block;
   font-size: 12px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   height: 16px;
   line-height: 16px;
 }
@@ -269,7 +275,7 @@ input:focus-visible {
   gap: 12px;
   min-height: 46px;
   padding: 11px 12px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   border-radius: 7px;
   font-size: 13px;
 }
@@ -388,10 +394,10 @@ input:focus-visible {
   flex: none;
   width: 11px;
   height: 11px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .weather-condition {
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 11px;
   line-height: 16px;
 }
@@ -429,7 +435,7 @@ input:focus-visible {
   min-width: 0;
   white-space: nowrap;
   font-size: 13px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .breadcrumbs > a:hover {
   text-decoration: underline;
@@ -475,7 +481,7 @@ input:focus-visible {
   margin: 0 36px;
   border-top: 1px solid var(--line);
   padding: 20px 0 23px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 12px;
 }
 .workspace-footer nav {
@@ -594,7 +600,7 @@ input:focus-visible {
   background: transparent;
   border: 0;
   border-radius: 6px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 13px;
   transition: color 0.2s ease;
 }
@@ -649,14 +655,14 @@ input:focus-visible {
   min-height: 41px;
   width: min(270px, 100%);
   padding: 0 11px;
-  background: var(--input);
+  background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: 7px;
 }
 .project-search > svg {
   width: 16px;
   height: 16px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .project-search input {
   width: 100%;
@@ -676,12 +682,12 @@ input:focus-visible {
   outline: none;
 }
 .project-search input::placeholder {
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .results-meta {
   margin-bottom: 15px;
   font-size: 12px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .project-grid {
   display: grid;
@@ -750,7 +756,7 @@ input:focus-visible {
 }
 .project-no-capture > small {
   font-size: 12px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .project-card-info {
   padding: 15px 17px 16px;
@@ -786,7 +792,7 @@ input:focus-visible {
   border-radius: 100px;
   padding: 3px 7px;
   font-size: 11px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .project-status:before {
   content: "";
@@ -805,7 +811,7 @@ input:focus-visible {
 }
 .project-card-info > p {
   font-size: 14px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   margin-top: 5px;
 }
 .project-card-bottom {
@@ -814,7 +820,7 @@ input:focus-visible {
   justify-content: space-between;
   gap: 10px;
   margin-top: 15px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 12px;
 }
 .project-card-bottom > span {
@@ -900,7 +906,7 @@ input:focus-visible {
   gap: 9px;
   min-height: 40px;
   font-size: 13px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   margin-bottom: 17px;
 }
 .detail-back > svg {
@@ -917,7 +923,7 @@ input:focus-visible {
 }
 .detail-heading p {
   font-size: 15px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   margin-top: 9px;
 }
 .project-detail {
@@ -942,7 +948,7 @@ input:focus-visible {
 .detail-metadata > p {
   font-size: 14px;
   line-height: 1.7;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   margin-top: 21px;
   overflow-wrap: anywhere;
 }
@@ -956,7 +962,7 @@ input:focus-visible {
 }
 .detail-metadata dt {
   font-size: 12px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .detail-metadata dd {
   margin: 6px 0 0;
@@ -974,7 +980,7 @@ input:focus-visible {
 }
 .career-intro p {
   font-size: 14px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   margin-top: 4px;
 }
 .career-list {
@@ -992,13 +998,13 @@ input:focus-visible {
 }
 .career-list time {
   font-size: 13px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   padding-top: 2px;
   font-variant-numeric: tabular-nums;
 }
 .career-company {
   display: block;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 13px;
   margin-bottom: 7px;
 }
@@ -1010,7 +1016,7 @@ input:focus-visible {
 }
 .career-list p {
   font-size: 14px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   margin-top: 7px;
 }
 .career-current .career-company {
@@ -1061,7 +1067,7 @@ input:focus-visible {
 }
 .contact-feedback {
   font-size: 12px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   min-height: 22px;
   margin-bottom: 30px;
 }
@@ -1076,7 +1082,7 @@ input:focus-visible {
 }
 .contact-option small {
   display: block;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 12px;
   margin-top: 4px;
 }
@@ -1087,7 +1093,7 @@ input:focus-visible {
   padding: 35px 0;
 }
 .error-page > span {
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .error-page h1 {
   font:
@@ -1519,7 +1525,7 @@ input:focus-visible {
   padding: 3px 6px;
   border-radius: 4px;
   background: var(--paper);
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 10px;
   line-height: 1.4;
 }
@@ -1826,7 +1832,7 @@ input:focus-visible {
   border: 1px solid var(--line);
   border-radius: 7px;
   background: transparent;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 12px;
 }
 .command-trigger > svg {
@@ -1872,7 +1878,7 @@ body:has(.command-dialog[open]) {
   border: 0;
   padding: 6px;
   background: transparent;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 12px;
 }
 .command-search {
@@ -1927,7 +1933,7 @@ body:has(.command-dialog[open]) {
 }
 .command-results small {
   display: block;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 11px;
   margin-top: 2px;
   overflow-wrap: anywhere;
@@ -1937,7 +1943,7 @@ body:has(.command-dialog[open]) {
   height: 14px;
 }
 .command-feedback {
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 12px;
 }
 .command-feedback:not(:empty),
@@ -1946,7 +1952,7 @@ body:has(.command-dialog[open]) {
 }
 .tool-feedback {
   margin-top: 15px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 12px;
 }
 @media (max-width: 760px) {
@@ -2523,7 +2529,7 @@ button.marseille-weather:focus-visible {
   align-items: center;
   gap: 8px;
   margin: 6px 0 2px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font:
     600 10px/1 "Space Grotesk",
     sans-serif;
@@ -2541,7 +2547,7 @@ button.marseille-weather:focus-visible {
 .weather-home-tag {
   align-self: flex-start;
   padding-bottom: 3px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 11px;
   line-height: 14px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 3 2 1 4 3 6 1 8 3' fill='none' stroke='%23e6ab69' stroke-width='1.2'/%3E%3C/svg%3E")
@@ -2642,5 +2648,61 @@ button.marseille-weather:focus-visible {
   .atelier-sidebar .sidebar-panel > *,
   .atelier-sidebar .sidebar-brand-row {
     transition: none;
+  }
+}
+
+@theme inline {
+  --font-sans: Manrope, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input-bg);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--ink-secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
   }
 }

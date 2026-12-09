@@ -17,7 +17,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: color-mix(in srgb, var(--paper) 85%, transparent);
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .sidebar-toggle:hover {
   color: var(--forest);
