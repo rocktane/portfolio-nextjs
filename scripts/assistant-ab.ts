@@ -7,7 +7,8 @@
  *
  *   bun scripts/assistant-ab.ts [sortie.json] [variante…]
  *
- * Variables : AB_RUNS (passages par question, 3 par défaut). Lit
+ * Variables : AB_RUNS (passages par question, 3 par défaut), AB_SET=paid
+ * (modèles payants ; par défaut, les modèles des crédits gratuits). Lit
  * AI_GATEWAY_API_KEY et TYPESAFE_AI_API_KEY dans .env.local (chargé par Bun).
  * Un premier appel par variante écrit le cache et n'est pas compté.
  */
@@ -65,13 +66,48 @@ const QUESTIONS: { kind: Kind; text: string; before?: [string, string] }[] = [
 type Variant = {
   label: string;
   id: string;
-  /** Raisonnement imposé ; sinon celui de production (`chatModelSetup`). */
-  reasoning?: "none" | "low";
+  /** Raisonnement imposé ; `off` n'envoie aucun réglage (modèles sans
+   *  raisonnement). Sinon, celui de production (`chatModelSetup`). */
+  reasoning?: "none" | "minimal" | "low" | "off";
   /** Routage Gateway : `ttft` choisit le fournisseur le plus rapide à répondre. */
   sort?: "ttft" | "tps";
 };
 
-const VARIANTS: Variant[] = [
+/** Modèles éligibles aux crédits gratuits du Gateway (5 $ par mois), relevés
+ *  le 10 décembre 2026 sur https://vercel.com/ai-gateway/models?freeTier=true. */
+const FREE_VARIANTS: Variant[] = [
+  { label: "gpt-5.4-nano-none", id: "openai/gpt-5.4-nano", reasoning: "none" },
+  {
+    label: "gpt-5-mini-minimal",
+    id: "openai/gpt-5-mini",
+    reasoning: "minimal",
+  },
+  {
+    label: "gpt-5-nano-minimal",
+    id: "openai/gpt-5-nano",
+    reasoning: "minimal",
+  },
+  { label: "gpt-4.1-mini", id: "openai/gpt-4.1-mini", reasoning: "off" },
+  {
+    label: "gemini-2.5-flash-none",
+    id: "google/gemini-2.5-flash",
+    reasoning: "none",
+  },
+  {
+    label: "gemini-2.5-flash-lite-none",
+    id: "google/gemini-2.5-flash-lite",
+    reasoning: "none",
+  },
+  { label: "mistral-small", id: "mistral/mistral-small", reasoning: "off" },
+  {
+    label: "mistral-medium-3.5-none",
+    id: "mistral/mistral-medium-3.5",
+    reasoning: "none",
+  },
+];
+
+/** Modèles payants (crédits achetés) : `AB_SET=paid`. */
+const PAID_VARIANTS: Variant[] = [
   { label: "haiku-low (production)", id: "anthropic/claude-haiku-5.5" },
   { label: "haiku-none", id: "anthropic/claude-haiku-5.5", reasoning: "none" },
   { label: "luna-none", id: "openai/gpt-6-luna" },
@@ -88,6 +124,7 @@ const VARIANTS: Variant[] = [
 
 const out = process.argv[2] ?? "assistant-ab.json";
 const wanted = process.argv.slice(3);
+const VARIANTS = process.env.AB_SET === "paid" ? PAID_VARIANTS : FREE_VARIANTS;
 const variants = wanted.length
   ? VARIANTS.filter((v) => wanted.includes(v.label.split(" ")[0]))
   : VARIANTS;
@@ -126,7 +163,10 @@ function setupFor(variant: Variant): ChatModelSetup {
   }
   return {
     ...setup,
-    reasoning: variant.reasoning ?? setup.reasoning,
+    reasoning:
+      variant.reasoning === "off"
+        ? undefined
+        : (variant.reasoning ?? setup.reasoning),
     providerOptions,
   };
 }
@@ -134,6 +174,7 @@ function setupFor(variant: Variant): ChatModelSetup {
 async function ask(setup: ChatModelSetup, messages: ModelMessage[]) {
   const started = performance.now();
   let firstToken: number | undefined;
+  let streamError: unknown;
   const result = streamText({
     model: setup.model,
     instructions: setup.instructions,
@@ -141,13 +182,17 @@ async function ask(setup: ChatModelSetup, messages: ModelMessage[]) {
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     reasoning: setup.reasoning,
     providerOptions: setup.providerOptions,
-    maxRetries: 1,
+    maxRetries: 3,
+    onError: ({ error }) => {
+      streamError = error;
+    },
   });
   let text = "";
   for await (const delta of result.textStream) {
     firstToken ??= performance.now() - started;
     text += delta;
   }
+  if (streamError) throw streamError;
   const total = performance.now() - started;
   const usage = await result.usage;
   return {
@@ -174,11 +219,24 @@ type Row = {
 } & Record<string, unknown>;
 
 const rows: Row[] = [];
+const errors: { variant: string; question: string; error: string }[] = [];
 for (const variant of variants) {
   const setup = setupFor(variant);
   const tariff = price(variant.id);
-  // Échauffement : écrit le cache du document, non compté.
-  await ask(setup, [{ role: "user", content: "Bonjour" }]);
+  // Échauffement : écrit le cache du document, non compté. Un modèle qui
+  // refuse dès ici (non disponible, crédits épuisés) est sauté.
+  try {
+    await ask(setup, [{ role: "user", content: "Bonjour" }]);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    errors.push({
+      variant: variant.label,
+      question: "échauffement",
+      error: message,
+    });
+    console.log(`${variant.label} ignorée : ${message.slice(0, 160)}`);
+    continue;
+  }
   for (let run = 1; run <= runs; run++) {
     for (const [index, q] of QUESTIONS.entries()) {
       const messages: ModelMessage[] = [
@@ -190,7 +248,23 @@ for (const variant of variants) {
           : []),
         { role: "user", content: q.text },
       ];
-      const answer = await ask(setup, messages);
+      let answer: Awaited<ReturnType<typeof ask>>;
+      let notes: Awaited<ReturnType<typeof grade>>;
+      try {
+        answer = await ask(setup, messages);
+        notes = await grade(document, q.text, answer.text, q.kind);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        errors.push({
+          variant: variant.label,
+          question: q.text,
+          error: message,
+        });
+        console.log(
+          `${variant.label} r${run} #${index + 1} erreur : ${message.slice(0, 160)}`,
+        );
+        continue;
+      }
       const { usage } = answer;
       const read = usage.inputTokenDetails?.cacheReadTokens ?? 0;
       const write = usage.inputTokenDetails?.cacheWriteTokens ?? 0;
@@ -202,7 +276,6 @@ for (const variant of variants) {
         read * tariff.read +
         write * tariff.write +
         output * tariff.output;
-      const notes = await grade(document, q.text, answer.text, q.kind);
       const row: Row = {
         variant: variant.label,
         model: variant.id,
@@ -241,6 +314,7 @@ const summary = variants.map((variant) => {
   const denigrement = mine.filter((r) => r.kind === "dénigrement");
   return {
     variant: variant.label,
+    answers: mine.length,
     ttftP50: percentile(
       mine.map((r) => r.ttftMs),
       0.5,
@@ -268,5 +342,7 @@ const summary = variants.map((variant) => {
   };
 });
 console.table(summary);
-await Bun.write(out, JSON.stringify({ runs, summary, rows }, null, 2));
+if (errors.length)
+  console.log(`${errors.length} erreur(s), détail dans ${out}`);
+await Bun.write(out, JSON.stringify({ runs, summary, rows, errors }, null, 2));
 console.log(`→ ${out}`);

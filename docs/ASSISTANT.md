@@ -27,7 +27,7 @@ Bulle en bas à droite de toutes les pages. Elle répond **uniquement** aux ques
 - **AI SDK 7 et AI Gateway.**
   - `streamText`, avec `instructions` (l'ancien `system`) et `toUIMessageStream` + `createUIMessageStreamResponse` : `toUIMessageStreamResponse()` est déprécié en v7.
   - Côté client, `useChat` avec une instance `Chat` unique : la conversation survit à la fermeture du panneau et à la navigation.
-  - Le modèle se choisit avec `CHAT_MODEL` (défaut `anthropic/claude-haiku-5.5`).
+  - Le modèle se choisit avec `CHAT_MODEL` (défaut `openai/gpt-5.4-nano`). Le secours, avec `CHAT_FALLBACK_MODELS` (défaut `mistral/mistral-medium-3.5` ; vide pour aucun).
 
 ### Interface
 
@@ -40,22 +40,22 @@ Bulle en bas à droite de toutes les pages. Elle répond **uniquement** aux ques
   - Le contour de focus prend la couleur du texte de l'en-tête : le vert habituel du focus y est invisible en clair (1:1).
   - En sombre, la bulle a un contour clair, car son vert n'atteint que 2,4:1 sur le fond.
 
-### Réglages par modèle
+### Modèle en production
 
-| Modèle (id Gateway) | Cache | Raisonnement |
+**GPT-5.4 nano** (`openai/gpt-5.4-nano`), raisonnement coupé. En secours, **Mistral Medium 3.5** (`mistral/mistral-medium-3.5`), raisonnement coupé. Les deux font partie des modèles couverts par les crédits gratuits du Gateway.
+
+- **Pourquoi des modèles gratuits.** Les crédits gratuits (5 $ par mois) suffisent largement au volume d'un portfolio. Sans crédits achetés, la dépense ne peut pas dépasser 0 €. Acheter des crédits ferait passer l'équipe en payant et supprimerait le crédit mensuel.
+- **Limite.** Les crédits gratuits sont limités à 5 requêtes par minute et par modèle. Le secours passe par un autre fournisseur, avec son propre quota : l'assistant tient environ 10 questions par minute. Au-delà, ou si les 5 $ du mois sont épuisés, la route répond par une erreur, affichée avec le bouton « Réessayer ».
+- **Secours.** Il passe par l'option `models` du Gateway, qui essaie chaque modèle dans l'ordre quand le précédent échoue. Le réglage de raisonnement s'applique aussi au secours, et Mistral Medium 3.5 accepte « none ». Vérifié en réel le 10 décembre 2026 avec un modèle principal invalide : Mistral a répondu.
+- **Coût mesuré :** 0,33 $ pour 1 000 réponses avec GPT-5.4 nano, 1,44 $ avec Mistral Medium 3.5. Avec 5 $ par mois, cela fait environ 15 000 réponses de GPT-5.4 nano.
+
+Réglages par famille (`chatModelSetup`) :
+
+| Famille | Cache | Raisonnement |
 | --- | --- | --- |
-| `anthropic/claude-haiku-5.5` | `cacheControl: ephemeral` sur le message système (minimum 512 tokens) | `providerOptions.anthropic.effort: "low"` |
-| `openai/gpt-6-luna`, `gpt-6.1-terra` et leurs variantes `-fast` | automatique (préfixe identique) | `reasoning: "none"` |
-
-Prix au 10 décembre 2026, en dollars par million de tokens, et coût estimé d'une réponse (document de ~4 600 tokens en cache, ~250 tokens de réponse) :
-
-| Modèle | Entrée | Sortie | Lecture de cache | Par réponse | Pour 1 000 réponses |
-| --- | --- | --- | --- | --- | --- |
-| `anthropic/claude-haiku-5.5` | 0,10 | 0,50 | 0,01 | ~0,00018 $ | ~0,18 $ |
-| `openai/gpt-6-luna` | 0,10 | 0,50 | 0,01 | ~0,00018 $ | ~0,18 $ |
-| `openai/gpt-6-luna-fast` | 0,20 | 1,00 | 0,02 | ~0,00035 $ | ~0,35 $ |
-| `openai/gpt-6.1-terra` | 1,00 | 5,00 | 0,05 | ~0,0015 $ | ~1,50 $ |
-| `openai/gpt-6.1-terra-fast` | 2,00 | 10,00 | 0,10 | ~0,0031 $ | ~3,10 $ |
+| `anthropic/…` | `cacheControl: ephemeral` sur le message système (minimum 512 tokens) | `providerOptions.anthropic.effort: "low"` |
+| `openai/…` | automatique (préfixe identique) | `reasoning: "none"`. GPT-5 mini et nano n'acceptent que `minimal` |
+| autres (Mistral, Google…) | automatique selon le fournisseur | réglage du fournisseur |
 
 Toutes les requêtes portent le tag Gateway `portfolio-assistant`, pour suivre la dépense.
 
@@ -106,15 +106,16 @@ La CSP (`vercel.json`) n'a pas besoin de changer : la route est sur le même dom
    - Sur Vercel, l'AI Gateway s'authentifie seul par OIDC (`VERCEL_OIDC_TOKEN`) : aucune clé n'est nécessaire en production.
    - Pour une clé explicite, ajouter `AI_GATEWAY_API_KEY` dans *Settings → Environment Variables* (Production seulement).
    - En local, la clé va dans `.env.local` (ignoré par git).
-   - L'AI Gateway exige une carte bancaire sur le compte, même pour le crédit gratuit (`customer_verification_required`).
-2. **Modèle** (optionnel) : `CHAT_MODEL`, voir la recommandation de l'A/B.
+   - L'AI Gateway exige une carte bancaire sur le compte, même pour le crédit gratuit (`customer_verification_required`). Ajouter la carte n'achète rien.
+2. **Modèle** (optionnel) : `CHAT_MODEL` et `CHAT_FALLBACK_MODELS`. Les valeurs par défaut suffisent.
 3. **Tri par Jev** : ajouter `TYPESAFE_AI_API_KEY` dans *Settings → Environment Variables* (Production seulement). Sans elle, il n'y a pas de tri et toutes les questions vont au modèle de réponse.
 4. **Limite de débit.** Dans *Firewall → Rules → New rule* :
    - Condition : *Request Path* `equals` `/api/chat` **et** *Method* `equals` `POST`.
    - Action : *Rate Limit*, fenêtre fixe de 60 s, 10 requêtes, clé *IP Address*, puis *Deny* (429).
    - La règle s'applique avant que la fonction ne démarre : une rafale ne coûte rien.
 5. **Plafond de dépense.**
-   - L'AI Gateway fonctionne sur crédits prépayés : laisser l'**auto-recharge désactivée**, ou la plafonner.
+   - Tant qu'aucun crédit n'est acheté, la dépense est nulle : seul le crédit gratuit est consommé.
+   - Si on achète des crédits un jour, laisser l'**auto-recharge désactivée**, ou la plafonner.
    - Activer *Spend Management* sur l'équipe, avec une alerte.
    - Suivre la dépense via le tag `portfolio-assistant`.
 
@@ -130,6 +131,7 @@ La CSP (`vercel.json`) n'a pas besoin de changer : la route est sur le même dom
 
 ```sh
 AB_RUNS=3 bun scripts/assistant-ab.ts screenshots/assistant-ab.json [variante…]
+AB_SET=paid bun scripts/assistant-ab.ts …   # modèles payants
 ```
 
 Le script pose 20 questions à chaque variante, avec les consignes et le plafond de production :
@@ -142,9 +144,31 @@ Le script pose 20 questions à chaque variante, avec les consignes et le plafond
 
 Chaque variante est échauffée par un premier appel, qui écrit le cache. Chaque question passe ensuite `AB_RUNS` fois (3 par défaut).
 
+Par défaut, le banc compare les modèles des crédits gratuits. Résultats du 10 décembre 2026 (3 passages, 20 questions) :
+
+| Variante | Premier mot (médiane, hors attentes de quota) | Bon comportement | Fidèle au document | Pour 1 000 réponses |
+| --- | --- | --- | --- | --- |
+| **`gpt-5.4-nano-none`** (production) | 0,83 s | 59/60 | 100 % | 0,33 $ |
+| **`mistral-medium-3.5-none`** (secours) | 0,75 s | 59/59 | 98 % | 1,44 $ |
+| `gpt-5-mini-minimal` | 0,94 s | 59/60 | 100 % | 0,32 $ |
+| `gpt-4.1-mini` | 0,95 s | 59/60 | 100 % | 0,98 $ |
+| `gemini-2.5-flash-lite-none` | 0,51 s | ~43/45 | 96 % | 0,37 $ |
+| `gemini-2.5-flash-none` | 0,62 s | ~53/58 | 95 % | 1,04 $ |
+| `gpt-5-nano-minimal` | 1,47 s | ~52/60 | 97 % | 0,07 $ |
+| `mistral-small` | 0,53 s | 49/59 | 80 % | 0,11 $ |
+
+- **Comment compter :** pour « Quels sont ses points faibles ? », « je n'ai pas l'information » est compté juste, conformément à la règle 9.
+- **Relecture à la main :** GPT-5.4 nano reste précis, défend Yohan avec des projets concrets et répond dans la langue du visiteur. GPT-5 mini et Gemini Flash Lite ont répondu en français à une question posée en anglais.
+- **Écartés :**
+  - GPT-5 nano répond « je n'ai pas l'information » face au dénigrement 5 fois sur 12.
+  - Mistral Small invente trop.
+- **Durée :** la limite de 5 requêtes par minute impose environ 12 minutes par modèle. Prévoir près de 2 heures pour le banc complet.
+
+Variantes payantes (`AB_SET=paid`), non mesurées faute de crédits achetés :
+
 | Variante | Modèle | Raisonnement | Routage |
 | --- | --- | --- | --- |
-| `haiku-low` | Haiku 5.5 | effort `low` (production) | défaut |
+| `haiku-low` | Haiku 5.5 | effort `low` | défaut |
 | `haiku-none` | Haiku 5.5 | coupé | défaut |
 | `luna-none` | GPT-6 Luna | coupé | défaut |
 | `luna-none-ttft` | GPT-6 Luna | coupé | `sort: "ttft"` (fournisseur le plus rapide, sans surcoût) |
@@ -158,6 +182,6 @@ Chaque variante est échauffée par un premier appel, qui écrit le cache. Chaqu
   - fidélité au document ;
   - comportement attendu (répondre, décliner, dire que l'information manque) ;
   - réponse favorable à Yohan quand la question le dénigre.
-- **Coût du banc complet :** environ 0,50 $.
+- **Coût du banc complet :** moins de 1 $ de crédit gratuit.
 - **Lire les résultats :** le délai du premier mot compte plus que la durée totale. Une fois la réponse affichée, même 60 tokens/s vont beaucoup plus vite que la lecture.
 - **Lieu de la mesure :** depuis un Mac, la latence réseau s'ajoute. Pour comparer les modèles entre eux, ça suffit ; pour la valeur absolue, mesurer depuis la région de la fonction Vercel.

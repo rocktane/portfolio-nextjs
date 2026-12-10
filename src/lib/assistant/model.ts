@@ -7,8 +7,20 @@ import {
 } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 
-/** Modèle par défaut quand `CHAT_MODEL` est absent. */
-export const DEFAULT_CHAT_MODEL = "anthropic/claude-haiku-5.5";
+/**
+ * Modèle par défaut quand `CHAT_MODEL` est absent. Choisi au banc d'essai du
+ * 10 décembre 2026 parmi les modèles des crédits gratuits du Gateway
+ * (docs/ASSISTANT.md) : aussi juste que les meilleurs, sous la seconde avant
+ * le premier mot, 0,33 $ pour 1 000 réponses.
+ */
+export const DEFAULT_CHAT_MODEL = "openai/gpt-5.4-nano";
+/**
+ * Secours, essayés dans l'ordre quand le modèle principal échoue, notamment à
+ * cause de la limite des crédits gratuits (5 requêtes par minute et par
+ * modèle). Un autre fournisseur a son propre quota. `CHAT_FALLBACK_MODELS`
+ * (liste séparée par des virgules, vide pour aucun) les remplace.
+ */
+export const DEFAULT_FALLBACK_MODELS = ["mistral/mistral-medium-3.5"];
 /** Plafond de la réponse : trois phrases tiennent largement dedans. */
 export const MAX_OUTPUT_TOKENS = 400;
 
@@ -24,18 +36,39 @@ export type ChatModelSetup = {
   providerOptions?: ProviderOptions;
 };
 
-/** Étiquette visible dans les rapports de dépense de l'AI Gateway. */
-const gatewayOptions = { tags: ["portfolio-assistant"] };
+export function fallbackModels(): string[] {
+  const configured = process.env.CHAT_FALLBACK_MODELS;
+  if (configured === undefined) return DEFAULT_FALLBACK_MODELS;
+  return configured
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+/** Étiquette visible dans les rapports de dépense de l'AI Gateway, et secours. */
+function gatewayOptions(fallbacks: string[]) {
+  return {
+    tags: ["portfolio-assistant"],
+    ...(fallbacks.length ? { models: fallbacks } : {}),
+  };
+}
 
 /**
  * Réglages propres à chaque famille de modèles :
  * - Anthropic ne met en cache que ce qu'on lui désigne : `cacheControl` sur le
  *   message système, et `effort: "low"` pour des réponses courtes et peu chères.
  * - OpenAI met le préfixe en cache tout seul ; on coupe le raisonnement,
- *   inutile pour relire un document (le Gateway n'annonce pas « minimal » pour GPT-6). Les
- *   variantes `-fast` (Luna, Terra) sont des identifiants Gateway distincts.
+ *   inutile pour relire un document. GPT-5.4 et GPT-6 acceptent « none » ;
+ *   GPT-5 mini et nano demandent « minimal » (voir le banc d'essai).
+ * - Le réglage de raisonnement s'applique aussi au secours : Mistral Medium 3.5
+ *   accepte « none ».
  */
-export function chatModelSetup(id: string, text: string): ChatModelSetup {
+export function chatModelSetup(
+  id: string,
+  text: string,
+  fallbacks: string[] = [],
+): ChatModelSetup {
+  const gateway_ = gatewayOptions(fallbacks);
   if (id.startsWith("anthropic/")) {
     return {
       id,
@@ -48,7 +81,7 @@ export function chatModelSetup(id: string, text: string): ChatModelSetup {
         },
       },
       providerOptions: {
-        gateway: gatewayOptions,
+        gateway: gateway_,
         anthropic: { effort: "low" },
       },
     };
@@ -59,14 +92,14 @@ export function chatModelSetup(id: string, text: string): ChatModelSetup {
       model: gateway(id),
       instructions: text,
       reasoning: "none",
-      providerOptions: { gateway: gatewayOptions },
+      providerOptions: { gateway: gateway_ },
     };
   }
   return {
     id,
     model: gateway(id),
     instructions: text,
-    providerOptions: { gateway: gatewayOptions },
+    providerOptions: { gateway: gateway_ },
   };
 }
 
@@ -88,7 +121,11 @@ export function resolveChatModel(text: string): ChatModelSetup {
   if (chatMode() === "mock") {
     return { id: "mock", model: createMockModel(), instructions: text };
   }
-  return chatModelSetup(process.env.CHAT_MODEL || DEFAULT_CHAT_MODEL, text);
+  return chatModelSetup(
+    process.env.CHAT_MODEL || DEFAULT_CHAT_MODEL,
+    text,
+    fallbackModels(),
+  );
 }
 
 /** Réponses du modèle simulé, choisies d'après la dernière question. */

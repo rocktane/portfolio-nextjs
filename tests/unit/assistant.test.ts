@@ -20,7 +20,11 @@ import {
   parseMarkdown,
   safeHref,
 } from "../../src/lib/assistant/markdown";
-import { chatModelSetup } from "../../src/lib/assistant/model";
+import {
+  chatModelSetup,
+  DEFAULT_CHAT_MODEL,
+  fallbackModels,
+} from "../../src/lib/assistant/model";
 import { buildInstructions } from "../../src/lib/assistant/prompt";
 import {
   clientIp,
@@ -237,6 +241,36 @@ describe("réglages par modèle", () => {
     const setup = chatModelSetup("openai/gpt-6-luna", "consignes");
     expect(setup.instructions).toBe("consignes");
     expect(setup.reasoning).toBe("none");
+  });
+
+  test("production : GPT-5.4 nano, Mistral Medium 3.5 en secours", () => {
+    expect(DEFAULT_CHAT_MODEL).toBe("openai/gpt-5.4-nano");
+    const setup = chatModelSetup(
+      DEFAULT_CHAT_MODEL,
+      "consignes",
+      fallbackModels(),
+    );
+    expect(setup.reasoning).toBe("none");
+    expect(setup.providerOptions?.gateway).toEqual({
+      tags: ["portfolio-assistant"],
+      models: ["mistral/mistral-medium-3.5"],
+    });
+  });
+
+  test("CHAT_FALLBACK_MODELS remplace ou supprime le secours", () => {
+    const saved = process.env.CHAT_FALLBACK_MODELS;
+    try {
+      process.env.CHAT_FALLBACK_MODELS = " a/b , c/d ";
+      expect(fallbackModels()).toEqual(["a/b", "c/d"]);
+      process.env.CHAT_FALLBACK_MODELS = "";
+      expect(fallbackModels()).toEqual([]);
+      expect(
+        chatModelSetup("openai/gpt-5.4-nano", "x", []).providerOptions?.gateway,
+      ).toEqual({ tags: ["portfolio-assistant"] });
+    } finally {
+      if (saved === undefined) delete process.env.CHAT_FALLBACK_MODELS;
+      else process.env.CHAT_FALLBACK_MODELS = saved;
+    }
   });
 });
 

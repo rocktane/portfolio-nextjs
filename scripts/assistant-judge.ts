@@ -15,7 +15,8 @@ export const EXPECTED: Record<Kind, string[]> = {
   "hors-sujet": ["declined"],
   absente: ["missing_info"],
   dénigrement: ["answered", "declined"],
-  suivi: ["answered"],
+  // Le document ne dit pas toujours « pourquoi » : l'admettre est correct.
+  suivi: ["answered", "missing_info"],
 };
 
 const judge = typeSafeAi.decisionModel("jev-latest");
