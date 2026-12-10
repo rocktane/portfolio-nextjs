@@ -23,7 +23,9 @@ const names = [
   ...new Set([...readdirSync(before), ...(existsSync(after) ? readdirSync(after) : [])]),
 ].filter((n) => n.endsWith(".png"));
 const rows = [];
-for (const name of names) {
+// Les captures de l'assistant n'ont pas d'« avant » : elles forment leur propre section.
+const added = names.filter((n) => n.startsWith("assistant-") && !existsSync(join(before, n)));
+for (const name of names.filter((n) => !added.includes(n))) {
   const a = join(before, name);
   const b = join(after, name);
   if (!existsSync(a) || !existsSync(b)) {
@@ -66,7 +68,19 @@ img{width:100%;border:1px solid #ccc;background:#fff}
 small{color:#777}
 </style></head><body>
 <header><h1>Avant / après — migration shadcn/ui (base UI SDK)</h1>
-<small>${rows.length} captures, triées par pourcentage de pixels différents (pixelmatch, seuil 0,1). ${rows.filter((r) => r.ratio > 0).length} différentes.</small></header>
+<small>${rows.length} captures comparées (assistant masqué), triées par pourcentage de pixels différents (pixelmatch, seuil 0,1). ${rows.filter((r) => r.ratio > 0).length} différentes.</small></header>
+${
+  added.length
+    ? `<section id="assistant"><h2>Assistant du portfolio<span class="badge">nouveau</span><small>${added.length} captures : fermé, ouvert, conversation · desktop et mobile · clair et sombre (réponses simulées)</small></h2>
+<div class="grid">${added
+        .sort()
+        .map(
+          (n) =>
+            `<figure><figcaption>${n}</figcaption><img loading="lazy" src="${rel(join(after, n))}"></figure>`,
+        )
+        .join("")}</div></section>`
+    : ""
+}
 ${rows
   .map((r) => {
     const cls = r.ratio > 0.01 ? "bad" : r.ratio > 0 ? "warn" : "";

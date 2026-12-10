@@ -12,6 +12,7 @@ import { projects } from "@/data/projects";
 import { collectionNames, collectionPaths } from "@/lib/atelier";
 import { resetCollectionQuery } from "@/lib/collection-navigation";
 import { Button } from "@/components/ui/button";
+import AssistantWidget from "@/components/assistant/AssistantWidget";
 import Brand from "./Brand";
 import CommandPalette from "./CommandPalette";
 import GuestIdentity from "./GuestIdentity";
@@ -258,6 +259,9 @@ export default function Shell({ children }: { children: ReactNode }) {
           <footer className="workspace-footer" inert={menuOpen && !desktop}>
             <span>© 2026 Yohan Gouiran</span>
           </footer>
+        </div>
+        <div className="assistant-root" inert={menuOpen && !desktop}>
+          <AssistantWidget />
         </div>
       </div>
     </WeatherProvider>
