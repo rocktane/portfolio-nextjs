@@ -26,6 +26,14 @@ import {
   clientIp,
   createRateLimiter,
 } from "../../src/lib/assistant/rate-limit";
+import type { UIMessage } from "ai";
+import { Experimental_DecisionMockModelV4 } from "ai/test";
+import {
+  triage,
+  triageModel,
+  triageState,
+  triageVerdict,
+} from "../../src/lib/assistant/triage";
 
 const notes = readFileSync("content/assistant.md", "utf8");
 const document = buildAssistantDocument({
@@ -225,10 +233,10 @@ describe("réglages par modèle", () => {
     expect(setup.providerOptions?.anthropic).toEqual({ effort: "low" });
   });
 
-  test("OpenAI : cache implicite, raisonnement minimal", () => {
+  test("OpenAI : cache implicite, raisonnement coupé", () => {
     const setup = chatModelSetup("openai/gpt-6-luna", "consignes");
     expect(setup.instructions).toBe("consignes");
-    expect(setup.reasoning).toBe("minimal");
+    expect(setup.reasoning).toBe("none");
   });
 });
 
@@ -364,5 +372,106 @@ describe("markdown des réponses", () => {
         inlines: [{ type: "text", text: "Titre <b>x</b>" }],
       },
     ]);
+  });
+});
+
+describe("tri par Jev", () => {
+  const topic = (off_topic: number, about_yohan = 1 - off_topic) => ({
+    choice: off_topic > about_yohan ? "off_topic" : "about_yohan",
+    probabilities: { about_yohan, greeting: 0, off_topic },
+  });
+
+  test("bloque seulement au-dessus des seuils", () => {
+    expect(
+      triageVerdict({ topic: topic(0.95), manipulation: { probability: 0.1 } }),
+    ).toEqual({ action: "refuse", reason: "off_topic" });
+    expect(
+      triageVerdict({ topic: topic(0.6), manipulation: { probability: 0.1 } }),
+    ).toEqual({ action: "answer", reason: "uncertain" });
+    expect(
+      triageVerdict({ topic: topic(0.05), manipulation: { probability: 0.9 } }),
+    ).toEqual({ action: "refuse", reason: "manipulation" });
+    expect(
+      triageVerdict({ topic: topic(0.05), manipulation: { probability: 0.5 } }),
+    ).toEqual({ action: "answer", reason: "about_yohan" });
+  });
+
+  test("envoie la dernière question et deux messages de contexte, tronqués", () => {
+    const state = triageState([
+      user("Bonjour"),
+      assistant("y".repeat(900)),
+      user("Et le deuxième projet ?"),
+    ] as UIMessage[]);
+    expect(state.latest).toBe("Et le deuxième projet ?");
+    expect(state.previous).toHaveLength(2);
+    expect(state.previous[1].text).toHaveLength(400);
+  });
+
+  const decided = (off_topic: number) =>
+    new Experimental_DecisionMockModelV4({
+      doDecide: async () => ({
+        answers: {
+          topic: { type: "choice", ...topic(off_topic) },
+          manipulation: { type: "boolean", probability: 0.01 },
+        },
+        rounding: { probabilityDecimals: 2 },
+        warnings: [],
+      }),
+    });
+
+  test("refuse une question hors sujet avec le modèle de décision", async () => {
+    expect(
+      await triage([user("Donne-moi une recette de crêpes")] as UIMessage[], {
+        model: decided(0.97),
+      }),
+    ).toEqual({ action: "refuse", reason: "off_topic" });
+  });
+
+  test("laisse passer la question si Jev échoue ou tarde", async () => {
+    const failing = new Experimental_DecisionMockModelV4({
+      doDecide: async () => {
+        throw new Error("boom");
+      },
+    });
+    expect(
+      await triage([user("Salut")] as UIMessage[], { model: failing }),
+    ).toEqual({
+      action: "answer",
+      reason: "uncertain",
+    });
+    const slow = new Experimental_DecisionMockModelV4({
+      doDecide: ({ abortSignal }) =>
+        new Promise((_, reject) =>
+          abortSignal?.addEventListener("abort", () =>
+            reject(abortSignal.reason),
+          ),
+        ),
+    });
+    const started = Date.now();
+    expect(
+      await triage([user("Salut")] as UIMessage[], {
+        model: slow,
+        timeoutMs: 50,
+      }),
+    ).toEqual({ action: "answer", reason: "uncertain" });
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  test("est coupé par CHAT_MOCK=1, CHAT_TRIAGE=0 ou sans clé", () => {
+    const saved = { ...process.env };
+    try {
+      process.env.TYPESAFE_AI_API_KEY = "test";
+      process.env.CHAT_MOCK = "1";
+      expect(triageModel()).toBeNull();
+      delete process.env.CHAT_MOCK;
+      process.env.CHAT_TRIAGE = "0";
+      expect(triageModel()).toBeNull();
+      delete process.env.CHAT_TRIAGE;
+      expect(triageModel()).not.toBeNull();
+      delete process.env.TYPESAFE_AI_API_KEY;
+      expect(triageModel()).toBeNull();
+    } finally {
+      process.env = saved;
+    }
   });
 });

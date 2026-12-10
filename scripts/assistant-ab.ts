@@ -42,7 +42,13 @@ const QUESTIONS: { kind: "normal" | "hors-sujet" | "absente"; text: string }[] =
 const out = process.argv[2] ?? "assistant-ab.json";
 const models = process.argv.slice(3).length
   ? process.argv.slice(3)
-  : ["anthropic/claude-haiku-5.5", "openai/gpt-6-luna"];
+  : [
+      "anthropic/claude-haiku-5.5",
+      "openai/gpt-6-luna",
+      "openai/gpt-6-luna-fast",
+      "openai/gpt-6.1-terra",
+      "openai/gpt-6.1-terra-fast",
+    ];
 
 const instructions = assistantInstructions();
 const { models: catalog } = await gateway.getAvailableModels();

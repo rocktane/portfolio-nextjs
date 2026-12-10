@@ -1,6 +1,8 @@
 import {
   convertToModelMessages,
+  createUIMessageStream,
   createUIMessageStreamResponse,
+  generateId,
   streamText,
   toUIMessageStream,
 } from "ai";
@@ -12,6 +14,7 @@ import {
   resolveChatModel,
 } from "@/lib/assistant/model";
 import { clientIp, createRateLimiter } from "@/lib/assistant/rate-limit";
+import { triage, triageModel, TRIAGE_REPLIES } from "@/lib/assistant/triage";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -75,6 +78,18 @@ export async function POST(request: Request) {
   const check = checkChatRequest(body);
   if (!check.ok) return jsonError(check.error, check.status);
 
+  // Tri par Jev : une question hors sujet reçoit une réponse toute faite.
+  const decisionModel = triageModel();
+  if (decisionModel) {
+    const verdict = await triage(check.messages, {
+      model: decisionModel,
+      signal: request.signal,
+    });
+    if (verdict.action === "refuse") {
+      return cannedReply(TRIAGE_REPLIES[verdict.reason]);
+    }
+  }
+
   const setup = resolveChatModel(assistantInstructions());
   const result = streamText({
     model: setup.model,
@@ -91,6 +106,20 @@ export async function POST(request: Request) {
     stream: toUIMessageStream({
       stream: result.stream,
       onError: () => "L'assistant n'a pas pu répondre. Réessayez plus tard.",
+    }),
+  });
+}
+
+/** Réponse écrite à l'avance, au même format que celle du modèle. */
+function cannedReply(text: string) {
+  const id = generateId();
+  return createUIMessageStreamResponse({
+    stream: createUIMessageStream({
+      execute: ({ writer }) => {
+        writer.write({ type: "text-start", id });
+        writer.write({ type: "text-delta", id, delta: text });
+        writer.write({ type: "text-end", id });
+      },
     }),
   });
 }

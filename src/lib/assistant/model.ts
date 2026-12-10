@@ -31,8 +31,9 @@ const gatewayOptions = { tags: ["portfolio-assistant"] };
  * Réglages propres à chaque famille de modèles :
  * - Anthropic ne met en cache que ce qu'on lui désigne : `cacheControl` sur le
  *   message système, et `effort: "low"` pour des réponses courtes et peu chères.
- * - OpenAI met le préfixe en cache tout seul ; on limite seulement le
- *   raisonnement, inutile pour relire un document.
+ * - OpenAI met le préfixe en cache tout seul ; on coupe le raisonnement,
+ *   inutile pour relire un document (le Gateway n'annonce pas « minimal » pour GPT-6). Les
+ *   variantes `-fast` (Luna, Terra) sont des identifiants Gateway distincts.
  */
 export function chatModelSetup(id: string, text: string): ChatModelSetup {
   if (id.startsWith("anthropic/")) {
@@ -57,7 +58,7 @@ export function chatModelSetup(id: string, text: string): ChatModelSetup {
       id,
       model: gateway(id),
       instructions: text,
-      reasoning: "minimal",
+      reasoning: "none",
       providerOptions: { gateway: gatewayOptions },
     };
   }
