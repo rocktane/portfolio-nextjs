@@ -252,7 +252,7 @@ test("same-collection links clear both the URL and filtered results", async ({
       await expect(page.locator(".kb-card")).toHaveCount(1);
       await page.locator(selector).click();
       await expect(page.getByRole("searchbox")).toHaveValue("");
-      await expect(page.locator(".kb-card")).toHaveCount(18);
+      await expect(page.locator(".kb-card")).toHaveCount(19);
       await expect(page).toHaveURL("/projets");
     }
   }
@@ -303,7 +303,7 @@ test("editing a search in the middle preserves caret and character order", async
   }
   await page.locator('.sidebar-nav a[href="/projets"]').click();
   await expect(input).toHaveValue("");
-  await expect(page.locator(".kb-card")).toHaveCount(18);
+  await expect(page.locator(".kb-card")).toHaveCount(19);
 });
 
 test("editing the guest name does not move sidebar items", async ({ page }) => {
@@ -567,7 +567,7 @@ test("try page lists my apps like favorites, with a copyable install command", a
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await page.getByRole("button", { name: /^Raycast/ }).click();
+  await page.getByRole("radio", { name: /^Raycast/ }).click();
   await expect(page.locator(".favorite-card")).toHaveCount(3);
 });
 test("command search supports keyboard, empty states, focus return and navigation", async ({

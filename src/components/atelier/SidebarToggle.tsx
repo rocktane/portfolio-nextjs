@@ -6,6 +6,7 @@ import {
   saveSidebarCollapsed,
   subscribeSidebar,
 } from "@/lib/sidebar";
+import { Button } from "@/components/ui/button";
 import Icon from "./Icon";
 
 const DESKTOP = "(min-width: 761px)";
@@ -81,7 +82,7 @@ export default function SidebarToggle() {
         event.shiftKey ||
         event.key.toLowerCase() !== "b" ||
         !matchMedia(DESKTOP).matches ||
-        document.querySelector("dialog[open]")
+        document.querySelector('[data-slot="dialog-content"][data-open]')
       )
         return;
       const target = event.target as HTMLElement | null;
@@ -98,9 +99,9 @@ export default function SidebarToggle() {
     ? "Afficher la barre latérale"
     : "Masquer la barre latérale";
   return (
-    <button
+    <Button
+      variant="plain"
       id="sidebar-toggle"
-      type="button"
       className="sidebar-toggle"
       aria-label={label}
       aria-expanded={!(collapsed && desktop)}
@@ -110,6 +111,6 @@ export default function SidebarToggle() {
       onClick={toggleSidebar}
     >
       <Icon name="sidebar" />
-    </button>
+    </Button>
   );
 }

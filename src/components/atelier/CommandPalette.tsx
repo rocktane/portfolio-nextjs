@@ -1,8 +1,22 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { projects } from "@/data/projects";
 import { normalizeSearch } from "@/lib/atelier";
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import Icon from "./Icon";
 const pages = [
   ["Accueil", "/"],
@@ -43,27 +57,23 @@ const entries = [
     copy: true,
   },
 ];
+const matches = (terms: string, query: string) =>
+  normalizeSearch(terms).includes(normalizeSearch(query));
+
 export default function CommandPalette() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const search = useRef<HTMLInputElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(0);
   const [message, setMessage] = useState("");
   const router = useRouter();
-  const filtered = entries.filter((entry) =>
-    normalizeSearch(entry.terms).includes(normalizeSearch(query)),
-  );
-  const open = useCallback(() => {
-    if (dialog.current?.open) return;
-    opener.current = document.activeElement as HTMLElement;
-    setQuery("");
-    setSelected(0);
-    setMessage("");
-    dialog.current?.showModal();
-    search.current?.focus();
-  }, []);
+  function show(next: boolean) {
+    if (next) {
+      setQuery("");
+      setMessage("");
+    }
+    setOpen(next);
+  }
   useEffect(() => {
+    // ⌘K et Ctrl+K sur toutes les plateformes, comme avant la migration.
     const shortcut = (event: KeyboardEvent) => {
       if (
         (event.metaKey || event.ctrlKey) &&
@@ -71,19 +81,18 @@ export default function CommandPalette() {
         event.key.toLowerCase() === "k"
       ) {
         event.preventDefault();
-        if (dialog.current?.open) dialog.current.close();
-        else open();
+        setOpen((value) => {
+          if (!value) {
+            setQuery("");
+            setMessage("");
+          }
+          return !value;
+        });
       }
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [open]);
-  useEffect(() => {
-    if (dialog.current?.open)
-      document
-        .getElementById(`command-result-${selected}`)
-        ?.scrollIntoView({ block: "nearest" });
-  }, [selected]);
+  }, []);
   async function choose(entry: (typeof entries)[number]) {
     if ("copy" in entry && entry.copy) {
       try {
@@ -94,127 +103,81 @@ export default function CommandPalette() {
       }
       return;
     }
-    dialog.current?.close();
+    setOpen(false);
     if ("external" in entry && entry.external)
       window.open(entry.href, "_blank", "noopener,noreferrer");
     else router.push(entry.href);
   }
   return (
-    <>
-      <button
+    <Dialog open={open} onOpenChange={show}>
+      <DialogTrigger
         className="command-trigger"
-        onClick={open}
-        aria-haspopup="dialog"
-        aria-controls="command-palette"
         aria-label="Rechercher dans le portfolio"
+        aria-keyshortcuts="Meta+K Control+K"
       >
         <Icon name="search" />
         <span>Rechercher</span>
         <kbd>⌘K</kbd>
-      </button>
-      <dialog
-        id="command-palette"
+      </DialogTrigger>
+      <DialogContent
         className="command-dialog"
-        ref={dialog}
-        aria-labelledby="command-title"
-        onClose={() => opener.current?.focus()}
-        onClick={(event) => {
-          if (event.target !== event.currentTarget) return;
-          const rect = event.currentTarget.getBoundingClientRect();
-          if (
-            event.clientX < rect.left ||
-            event.clientX > rect.right ||
-            event.clientY < rect.top ||
-            event.clientY > rect.bottom
-          )
-            dialog.current?.close();
+        initialFocus='[data-slot="command-input"]'
+        onKeyDownCapture={(event) => {
+          // Échap ferme la palette même quand la recherche contient du texte.
+          if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+          }
         }}
       >
         <div className="command-heading">
-          <h2 id="command-title">Rechercher</h2>
-          <button
-            onClick={() => dialog.current?.close()}
-            aria-label="Fermer la recherche"
-          >
-            Échap
-          </button>
+          <DialogTitle>Rechercher</DialogTitle>
+          <DialogClose aria-label="Fermer la recherche">Échap</DialogClose>
         </div>
-        <label className="command-search">
-          <Icon name="search" />
-          <input
-            ref={search}
-            type="search"
-            role="combobox"
-            aria-label="Rechercher une page, un projet ou une technologie"
-            aria-expanded="true"
-            aria-autocomplete="list"
-            aria-controls="command-results"
-            aria-activedescendant={
-              filtered[selected] ? `command-result-${selected}` : undefined
-            }
-            placeholder="Page, projet, technologie…"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setSelected(0);
-              setMessage("");
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === "Escape") {
-                event.preventDefault();
-                dialog.current?.close();
-                return;
-              }
-              if (
-                (event.key === "ArrowDown" || event.key === "ArrowUp") &&
-                filtered.length
-              ) {
-                event.preventDefault();
-                setSelected(
-                  (index) =>
-                    (index +
-                      (event.key === "ArrowDown" ? 1 : -1) +
-                      filtered.length) %
-                    filtered.length,
-                );
-              } else if (event.key === "Enter" && filtered[selected]) {
-                event.preventDefault();
-                void choose(filtered[selected]);
-              }
-            }}
-          />
-        </label>
-        <ul
-          id="command-results"
-          className="command-results"
-          role="listbox"
-          aria-label="Résultats"
+        <Command
+          query={query}
+          onQueryChange={(next) => {
+            setQuery(next);
+            setMessage("");
+          }}
+          filter={(item, text) => matches(item.keywords?.join(" ") ?? "", text)}
+          onAction={(value) => {
+            const entry = entries.find((e) => e.label === value);
+            if (entry) return choose(entry);
+          }}
         >
-          {filtered.map((entry, index) => (
-            <li key={entry.label} role="presentation">
-              <button
-                role="option"
-                id={`command-result-${index}`}
-                aria-selected={index === selected}
-                tabIndex={-1}
-                onClick={() => void choose(entry)}
-                onMouseMove={() => setSelected(index)}
+          <label className="command-search">
+            <Icon name="search" />
+            {/* UI SDK impose type="text" ; render garde le champ de recherche natif. */}
+            <CommandInput
+              render={<input type="search" />}
+              aria-label="Rechercher une page, un projet ou une technologie"
+              placeholder="Page, projet, technologie…"
+            />
+          </label>
+          <CommandList className="command-results" aria-label="Résultats">
+            {entries.map((entry) => (
+              <CommandItem
+                key={entry.label}
+                value={entry.label}
+                label={entry.label}
+                keywords={[entry.terms]}
               >
                 <span>
                   {entry.label}
                   <small>{entry.detail}</small>
                 </span>
                 <Icon name="arrow" />
-              </button>
-            </li>
-          ))}
-        </ul>
-        {!filtered.length && <p className="command-empty">Aucun résultat.</p>}
+              </CommandItem>
+            ))}
+          </CommandList>
+          <CommandEmpty className="command-empty">Aucun résultat.</CommandEmpty>
+        </Command>
         <p className="command-feedback" role="status">
           {message}
         </p>
-      </dialog>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }

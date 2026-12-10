@@ -58,7 +58,7 @@
   white-space: nowrap;
 }
 .favorite-info p {
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 13px;
   line-height: 1.35;
 }
@@ -82,7 +82,7 @@
   padding: 1px 8px 1px 4px;
   border-radius: 999px;
   background: var(--selected);
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 11px;
   line-height: 20px;
   cursor: default;
@@ -115,7 +115,7 @@ button.favorite-get {
   font-family: inherit;
 }
 .favorite-soon {
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-weight: 500;
 }
 .favorite-get:not(.favorite-soon):hover {
@@ -177,10 +177,10 @@ button.favorite-get {
   background: #061b1866;
   animation: app-backdrop-in 180ms ease-out both;
 }
-.app-modal[data-closing] {
+.app-modal[data-ending-style] {
   animation: app-modal-out 180ms ease-in both;
 }
-.app-modal[data-closing]::backdrop {
+.app-modal[data-ending-style]::backdrop {
   animation: app-backdrop-out 180ms ease-in both;
 }
 .app-detail-inner {
@@ -198,7 +198,7 @@ button.favorite-get {
   border: 0;
   border-radius: 50%;
   background: var(--button-surface);
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font:
     24px/1 Manrope,
     sans-serif;
@@ -239,7 +239,7 @@ button.favorite-get {
 }
 .app-detail-hero p {
   margin-top: 5px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -281,14 +281,14 @@ button.favorite-get {
 }
 .app-detail-button[aria-disabled] {
   cursor: default;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .app-detail-feedback:empty {
   display: none;
 }
 .app-detail-feedback {
   margin-top: 12px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -304,7 +304,7 @@ button.favorite-get {
   margin-top: 16px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--input);
+  background: var(--input-bg);
   border: 1px solid var(--line);
   font-size: 12px;
   line-height: 1.6;
@@ -325,7 +325,7 @@ button.favorite-get {
   align-items: baseline;
 }
 .app-detail-group dt {
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .app-detail-group dd {
   margin: 0;
@@ -373,7 +373,7 @@ button.favorite-get {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--secondary);
+  color: var(--ink-secondary);
   font:
     500 12px/1.4 Manrope,
     sans-serif;

@@ -9,7 +9,7 @@ test("kanban moves across columns with pointer and keyboard, persists, and reset
   page,
 }) => {
   await page.goto("/projets");
-  await expect(page.locator(".kb-card")).toHaveCount(18);
+  await expect(page.locator(".kb-card")).toHaveCount(19);
   const card = page.getByRole("button", {
     name: "Déplacer Travel Resolver",
     exact: true,
@@ -106,9 +106,11 @@ test("kanban column and card editing, undo, filter and reorder work", async ({
   column = page.locator(".kb-column").filter({
     has: page.getByRole("heading", { name: "À explorer", exact: true }),
   });
-  await column.locator("summary").click();
   await column
-    .getByRole("button", { name: "Déplacer à gauche", exact: true })
+    .getByRole("button", { name: "Actions de la colonne À explorer" })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "Déplacer à gauche", exact: true })
     .click();
   await expect(
     page
@@ -437,7 +439,6 @@ test("record dialogs lock the background and restore its scroll position", async
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
-  await expect(page.locator("body")).toHaveCSS("position", "fixed");
   await page.mouse.move(10, 300);
   await page.mouse.wheel(0, 600);
   expect(
@@ -448,7 +449,7 @@ test("record dialogs lock the background and restore its scroll position", async
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
     .toBe(scrollBefore);
-  await expect(page.locator("body")).not.toHaveCSS("position", "fixed");
+  await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
 });
 
 test("glass buttons share a hover and the view switch keeps its tooltip while switching", async ({

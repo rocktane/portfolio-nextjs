@@ -1,5 +1,10 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import Icon from "./Icon";
 
 type View = "kanban" | "grille" | "liste";
@@ -18,88 +23,40 @@ export default function ProjectViewSwitch({
   kanban: boolean;
   onChange: (view: View) => void;
 }) {
-  const group = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [tooltip, setTooltip] = useState<{ mode: View; center: number } | null>(
-    null,
-  );
-  const tooltipId = useId();
   const modes: View[] = kanban
     ? ["kanban", "grille", "liste"]
     : ["grille", "liste"];
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-  function hideTooltip() {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    setTooltip(null);
-  }
-  function showTooltip(
-    mode: View,
-    button: HTMLButtonElement,
-    immediate = false,
-  ) {
-    if (timer.current) clearTimeout(timer.current);
-    const next = { mode, center: button.offsetLeft + button.offsetWidth / 2 };
-    if (tooltip || immediate) setTooltip(next);
-    else
-      timer.current = setTimeout(() => {
-        setTooltip(next);
-        timer.current = null;
-      }, 70);
-  }
   return (
-    <div
-      ref={group}
+    <ToggleGroup
       className="view-switch"
-      role="group"
       aria-label="Présentation des projets"
-      onPointerLeave={hideTooltip}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) hideTooltip();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") hideTooltip();
+      value={[view]}
+      deselectable={false}
+      onValueChange={(value) => {
+        if (value[0]) onChange(value[0] as View);
       }}
     >
       {modes.map((mode) => (
-        <button
-          key={mode}
-          type="button"
-          aria-label={`Vue ${mode}`}
-          aria-pressed={view === mode}
-          aria-describedby={tooltip?.mode === mode ? tooltipId : undefined}
-          onPointerEnter={(event) => {
-            if (event.pointerType !== "touch")
-              showTooltip(mode, event.currentTarget);
-          }}
-          onFocus={(event) => showTooltip(mode, event.currentTarget, true)}
-          onClick={() => onChange(mode)}
-        >
-          <Icon
-            name={
-              mode === "kanban" ? "kanban" : mode === "grille" ? "grid" : "list"
-            }
-          />
-        </button>
+        <Tooltip key={mode} delay={70} closeOnPress={false}>
+          <TooltipTrigger
+            render={<ToggleGroupItem value={mode} />}
+            aria-label={`Vue ${mode}`}
+          >
+            <Icon
+              name={
+                mode === "kanban"
+                  ? "kanban"
+                  : mode === "grille"
+                    ? "grid"
+                    : "list"
+              }
+            />
+          </TooltipTrigger>
+          <TooltipContent className="view-switch-tooltip" sideOffset={11}>
+            {labels[mode]}
+          </TooltipContent>
+        </Tooltip>
       ))}
-      {tooltip && (
-        <span
-          id={tooltipId}
-          role="tooltip"
-          className="view-switch-tooltip"
-          style={{
-            left: `clamp(34px, ${tooltip.center}px, calc(100% - 34px))`,
-          }}
-        >
-          {labels[tooltip.mode]}
-        </span>
-      )}
-    </div>
+    </ToggleGroup>
   );
 }

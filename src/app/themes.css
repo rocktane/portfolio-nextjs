@@ -1,6 +1,6 @@
 :root {
   --card: #fff;
-  --input: #fafcf9;
+  --input-bg: #fafcf9;
   --action: #245b46;
   --on-action: #fff;
   --action-hover: #184b35;
@@ -33,17 +33,51 @@
   --link-strong: #2c7050;
   --underline: #9bb8a4;
   --sidebar-glass: rgb(229 238 231 / 42%);
+  --danger: #bc3030;
+}
+/* Variables shadcn/ui, dérivées des tokens du site : un seul jeu de valeurs
+   par thème, les deux thèmes suivent via var(). */
+:root {
+  --radius: 0.625rem;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card-foreground: var(--ink);
+  --popover: var(--card);
+  --popover-foreground: var(--ink);
+  --primary: var(--action);
+  --primary-foreground: var(--on-action);
+  --secondary: var(--button-surface);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface);
+  --muted-foreground: var(--ink-secondary);
+  --accent: var(--hover);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --input: var(--border-strong);
+  --chart-1: var(--forest);
+  --chart-2: var(--success);
+  --chart-3: var(--warning);
+  --chart-4: var(--action-chip);
+  --chart-5: var(--archived);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--action);
+  --sidebar-primary-foreground: var(--on-action);
+  --sidebar-accent: var(--hover);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #0c2018;
   --surface: #19392b;
   --ink: #e5f0e8;
-  --secondary: #afc6b8;
+  --ink-secondary: #afc6b8;
   --forest: #a4d7b5;
   --line: #304d3d;
   --card: #122b20;
-  --input: #10271d;
+  --input-bg: #10271d;
   --action: #286347;
   --on-action: #f3faf5;
   --action-hover: #347755;
@@ -76,6 +110,7 @@
   --link-strong: #bceacb;
   --underline: #6e9d80;
   --sidebar-glass: rgb(19 48 34 / 62%);
+  --danger: #f49c93;
 }
 :root[data-theme="dark"] body::before {
   opacity: 0.09;
@@ -128,7 +163,6 @@
   font-size: 17px;
 }
 .theme-toggle {
-  --theme-position: 1;
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -142,18 +176,23 @@
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
-.theme-toggle::before {
-  content: "";
+.theme-toggle [data-slot="segmented-control-indicator"] {
   position: absolute;
-  left: 3px;
-  top: 3px;
-  bottom: 3px;
-  width: calc((100% - 6px) / 3);
+  left: var(--segmented-control-indicator-left);
+  top: var(--segmented-control-indicator-top);
+  width: var(--segmented-control-indicator-width);
+  height: var(--segmented-control-indicator-height);
   border-radius: 5px;
   background: var(--selected);
-  transform: translateX(calc(var(--theme-position) * 100%));
-  transition: transform 180ms ease;
+  transition: left 180ms ease;
   pointer-events: none;
+}
+.theme-toggle [data-slot="segmented-control-indicator"]:not([data-visible]) {
+  display: none;
+}
+.theme-toggle
+  [data-slot="segmented-control-indicator"][data-activation-direction="none"] {
+  transition: none;
 }
 .theme-toggle button {
   position: relative;
@@ -164,9 +203,9 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
-.theme-toggle button[aria-checked="true"] {
+.theme-toggle button[data-checked] {
   color: var(--ink);
 }
 .theme-toggle button:hover {
@@ -268,7 +307,7 @@
   }
 }
 @media (forced-colors: active) {
-  .theme-toggle button[aria-checked="true"] {
+  .theme-toggle button[data-checked] {
     outline: 2px solid CanvasText;
     outline-offset: -2px;
   }

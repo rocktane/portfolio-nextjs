@@ -70,7 +70,7 @@
   width: 100%;
   min-width: 0;
   border: 1px solid var(--kb-border, var(--border));
-  background: var(--kb-card, var(--input));
+  background: var(--kb-card, var(--input-bg));
   color: inherit;
   padding: 9px 12px;
   border-radius: 6px;
@@ -95,7 +95,7 @@
   background: transparent;
 }
 .danger-text {
-  color: #bc3030 !important;
+  color: var(--danger) !important;
 }
 .workspace-feedback {
   font-size: 13px;
@@ -105,8 +105,10 @@
 .workspace-menu {
   position: relative;
 }
-.workspace-menu > summary {
-  list-style: none;
+.workspace-menu > [data-slot="menu-trigger"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
   width: 30px;
   height: 28px;
   display: grid;
@@ -115,25 +117,20 @@
   cursor: pointer;
   font-weight: 700;
 }
-.workspace-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.workspace-menu > summary:hover {
+.workspace-menu > [data-slot="menu-trigger"]:hover {
   background: var(--hover);
 }
 .workspace-menu-content {
-  position: absolute;
-  top: 32px;
-  right: 0;
+  margin: 0;
   width: 210px;
-  z-index: 5;
   border: 1px solid var(--kb-border, var(--border));
   background: var(--kb-card, var(--card));
   border-radius: 7px;
   padding: 5px;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 15%, transparent);
 }
-.workspace-menu-content button {
+.workspace-menu-content [data-slot="menu-item"] {
+  cursor: pointer;
   display: block;
   width: 100%;
   border: 0;
@@ -143,7 +140,7 @@
   border-radius: 4px;
   font-size: 14px;
 }
-.workspace-menu-content button:hover {
+.workspace-menu-content [data-slot="menu-item"][data-highlighted] {
   background: var(--kb-hover, var(--hover));
 }
 /* Angular board interactions, using the portfolio's shared theme. */
@@ -153,7 +150,7 @@
   --kb-sunken: color-mix(in srgb, var(--surface) 85%, var(--paper));
   --kb-card: var(--card);
   --kb-ink: var(--ink);
-  --kb-muted: var(--secondary);
+  --kb-muted: var(--ink-secondary);
   --kb-border: var(--border);
   --kb-hover: var(--hover);
   --kb-accent: var(--forest);
@@ -468,7 +465,7 @@
 .notion-dialog {
   --n-bg: var(--paper);
   --n-ink: var(--ink);
-  --n-muted: var(--secondary);
+  --n-muted: var(--ink-secondary);
   --n-line: var(--line);
   --n-hover: var(--selected);
   --n-blue: var(--forest);
@@ -631,7 +628,7 @@
   width: clamp(110px, 15vw, 180px);
   min-width: 0;
   border: 1px solid var(--border);
-  background: var(--input);
+  background: var(--input-bg);
   color: var(--ink);
   font: inherit;
   font-size: 12px;
@@ -747,7 +744,7 @@
   border-radius: 6px;
   padding: 2px 6px;
   background: var(--card);
-  color: var(--secondary);
+  color: var(--ink-secondary);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 10%, transparent);
   visibility: hidden;
 }
@@ -1137,11 +1134,9 @@
   background: #4b4026;
   color: #e6ce84;
 }
-:root[data-theme="dark"] .danger-text {
-  color: #f49c93 !important;
-}
 /* Property menus float over the database, as in Notion. */
 .notion-control-panel {
+  max-height: var(--available-height);
   position: fixed;
   z-index: 75;
   width: min(380px, calc(100vw - 32px));
@@ -1161,7 +1156,7 @@
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: var(--input);
+  background: var(--input-bg);
   color: var(--ink);
   font: inherit;
   font-size: 13px;
@@ -1197,10 +1192,10 @@
   background: transparent;
   text-align: left;
   font-size: 13px;
-  color: var(--secondary);
+  color: var(--ink-secondary);
 }
 .notion-property-no-results {
-  color: var(--secondary);
+  color: var(--ink-secondary);
   padding: 20px 10px;
   font-size: 13px;
 }
@@ -1357,10 +1352,7 @@
   color: var(--ink);
 }
 .view-switch-tooltip {
-  position: absolute;
-  z-index: 2;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%);
+  margin: 0;
   padding: 5px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
