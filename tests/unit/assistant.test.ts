@@ -21,6 +21,7 @@ import {
   safeHref,
 } from "../../src/lib/assistant/markdown";
 import {
+  chatMode,
   chatModelSetup,
   DEFAULT_CHAT_MODEL,
   fallbackModels,
@@ -255,6 +256,23 @@ describe("réglages par modèle", () => {
       tags: ["portfolio-assistant"],
       models: ["mistral/mistral-medium-3.5"],
     });
+  });
+
+  test("sur Vercel, l'OIDC de la requête suffit (pas de 503 sans clé)", () => {
+    const saved = { ...process.env };
+    const env = process.env as Record<string, string | undefined>;
+    try {
+      delete env.CHAT_MOCK;
+      delete env.AI_GATEWAY_API_KEY;
+      delete env.VERCEL_OIDC_TOKEN;
+      env.NODE_ENV = "production";
+      delete env.VERCEL;
+      expect(chatMode()).toBe("unavailable");
+      env.VERCEL = "1";
+      expect(chatMode()).toBe("gateway");
+    } finally {
+      process.env = saved;
+    }
   });
 
   test("CHAT_FALLBACK_MODELS remplace ou supprime le secours", () => {

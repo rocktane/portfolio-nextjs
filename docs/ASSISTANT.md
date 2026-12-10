@@ -103,7 +103,7 @@ La CSP (`vercel.json`) n'a pas besoin de changer : la route est sur le même dom
 ## À configurer sur Vercel
 
 1. **Clé.**
-   - Sur Vercel, l'AI Gateway s'authentifie seul par OIDC (`VERCEL_OIDC_TOKEN`) : aucune clé n'est nécessaire en production.
+   - Sur Vercel, l'AI Gateway s'authentifie seul par OIDC : aucune clé n'est nécessaire en production. Le jeton arrive avec chaque requête (en-tête `x-vercel-oidc-token`), pas en variable d'environnement : la route considère donc `VERCEL=1` comme un identifiant valable. L'option OIDC doit être active dans les réglages du projet (c'est le cas par défaut).
    - Pour une clé explicite, ajouter `AI_GATEWAY_API_KEY` dans *Settings → Environment Variables* (Production seulement).
    - En local, la clé va dans `.env.local` (ignoré par git).
    - L'AI Gateway exige une carte bancaire sur le compte, même pour le crédit gratuit (`customer_verification_required`). Ajouter la carte n'achète rien.

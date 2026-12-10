@@ -103,8 +103,17 @@ export function chatModelSetup(
   };
 }
 
+/**
+ * Sur Vercel, le jeton OIDC n'est pas une variable d'environnement : il arrive
+ * avec chaque requête (en-tête `x-vercel-oidc-token`), et le Gateway le lit
+ * seul. `VERCEL=1` suffit donc à dire que des identifiants existent.
+ */
 const hasGatewayCredentials = () =>
-  Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+  Boolean(
+    process.env.AI_GATEWAY_API_KEY ||
+    process.env.VERCEL_OIDC_TOKEN ||
+    process.env.VERCEL === "1",
+  );
 
 /**
  * Le modèle simulé sert aux tests et au développement sans clé : `CHAT_MOCK=1`
