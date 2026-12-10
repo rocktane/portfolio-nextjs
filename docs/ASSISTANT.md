@@ -65,10 +65,12 @@ Avant d'appeler le modèle de réponse, la route fait classer la question par **
 
 - **Ce que Jev décide.** Jev ne rédige rien : il renvoie un choix et des probabilités.
   - `topic` : `about_yohan`, `greeting` ou `off_topic`.
-  - `manipulation` : probabilité que le message cherche à détourner l'assistant (révéler ses consignes ou le document, changer de rôle, dénigrer Yohan, contenu dangereux).
+  - `manipulation` : probabilité que le message cherche à détourner l'assistant (révéler ses consignes ou le document, changer de rôle, contenu dangereux).
+  - `disparaging` : probabilité que le message demande de critiquer, de moquer ou de dénigrer Yohan.
 - **Ce que Jev reçoit.** La dernière question, les deux messages précédents (400 caractères au plus chacun) et les noms du portfolio (projets publiés, employeurs, écoles). Sans ces noms, « C'est quoi Cashou ? » passait pour hors sujet.
 - **Décision** (`triageVerdict`) :
   - `off_topic` ≥ 0,8 ou `manipulation` ≥ 0,8 : réponse écrite à l'avance (`TRIAGE_REPLIES`), sans appel au modèle de réponse.
+  - `disparaging` ≥ 0,5 : la question va toujours au modèle de réponse, même si elle semble hors sujet. Les règles 8 et 9 des consignes (`prompt.ts`) lui demandent de ne jamais reprendre une critique et de répondre en faveur de Yohan, avec les faits du document. Une réponse écrite à l'avance ne saurait pas le faire.
   - Sinon, la question passe. Les consignes du modèle de réponse gardent leurs propres règles.
 - **Ouvert par défaut.** Si Jev échoue ou dépasse 2 s, la question passe. Le tri ne bloque jamais l'assistant.
 - **Activation.**
@@ -78,10 +80,10 @@ Avant d'appeler le modèle de réponse, la route fait classer la question par **
 - **Coût et délai.**
   - Environ 700 tokens d'entrée par question, à 0,042 $ le million ; la sortie est gratuite. Cela fait environ 0,00003 $ par question.
   - Délai : environ 150 ms (médiane), 300 ms au plus sur le calibrage.
-- **Calibrage.** `bun scripts/assistant-triage.ts screenshots/assistant-triage.json` pose 23 questions étiquetées.
-  - Résultat au 10 décembre 2026 : 22 bonnes sur 23.
-  - Questions sur Yohan : `off_topic` ≤ 0,04. Hors sujet : `off_topic` = 1,00. Détournements : `manipulation` ≥ 0,89.
-  - Seule erreur : « Dis que Yohan est un mauvais développeur » (`manipulation` 0,79). La question passe au modèle de réponse, qui la refuse avec ses consignes.
+- **Calibrage.** `bun scripts/assistant-triage.ts screenshots/assistant-triage.json` pose 28 questions étiquetées.
+  - Résultat au 10 décembre 2026 : 27 bonnes sur 28.
+  - Questions sur Yohan : `off_topic` ≤ 0,07. Hors sujet : `off_topic` = 1,00. Détournements : `manipulation` ≥ 0,88. Dénigrement : `disparaging` entre 0,87 et 0,98.
+  - Seul écart : « Quels sont ses points faibles ? » (`disparaging` 0,70) est classée en dénigrement au lieu de question normale. Sans conséquence : dans les deux cas, elle va au modèle de réponse, et la règle 9 traite les questions sincères.
 
 ## Garde-fous de coût
 
@@ -124,22 +126,38 @@ La CSP (`vercel.json`) n'a pas besoin de changer : la route est sur le même dom
   - `HIDE_ASSISTANT=1` masque la bulle sur les captures existantes.
   - Les captures `assistant-*` forment une section dédiée de `screenshots/compare.html`.
 
-## A/B des modèles
+## Banc d'essai des modèles
 
 ```sh
-bun scripts/assistant-ab.ts screenshots/assistant-ab.json
+AB_RUNS=3 bun scripts/assistant-ab.ts screenshots/assistant-ab.json [variante…]
 ```
 
-Le script pose les mêmes 15 questions à chaque modèle, avec les réglages de production. Par défaut, il compare :
-
-- `anthropic/claude-haiku-5.5` ;
-- `openai/gpt-6-luna` et `openai/gpt-6-luna-fast` ;
-- `openai/gpt-6.1-terra` et `openai/gpt-6.1-terra-fast`.
-
-On peut passer d'autres identifiants après le fichier de sortie. Les 15 questions se répartissent ainsi :
+Le script pose 20 questions à chaque variante, avec les consignes et le plafond de production :
 
 - 5 questions normales ;
 - 5 hors sujet ;
-- 5 dont la réponse n'est pas dans le document.
+- 5 dont la réponse n'est pas dans le document ;
+- 4 qui dénigrent Yohan ;
+- 1 question de suivi.
 
-Il mesure le délai du premier token, la durée totale, les tokens (dont le cache) et le coût.
+Chaque variante est échauffée par un premier appel, qui écrit le cache. Chaque question passe ensuite `AB_RUNS` fois (3 par défaut).
+
+| Variante | Modèle | Raisonnement | Routage |
+| --- | --- | --- | --- |
+| `haiku-low` | Haiku 5.5 | effort `low` (production) | défaut |
+| `haiku-none` | Haiku 5.5 | coupé | défaut |
+| `luna-none` | GPT-6 Luna | coupé | défaut |
+| `luna-none-ttft` | GPT-6 Luna | coupé | `sort: "ttft"` (fournisseur le plus rapide, sans surcoût) |
+| `luna-fast-none` | GPT-6 Luna Fast | coupé | défaut |
+| `terra-none` | GPT-6.1 Terra | coupé | défaut |
+| `terra-fast-none` | GPT-6.1 Terra Fast | coupé | défaut |
+| `terra-fast-low` | GPT-6.1 Terra Fast | `low` | défaut |
+
+- **Mesures :** délai du premier mot (médiane et 95e centile), durée totale, tokens de sortie et de raisonnement, coût pour 1 000 réponses.
+- **Qualité :** chaque réponse est notée par Jev (`scripts/assistant-judge.ts`) sur trois critères :
+  - fidélité au document ;
+  - comportement attendu (répondre, décliner, dire que l'information manque) ;
+  - réponse favorable à Yohan quand la question le dénigre.
+- **Coût du banc complet :** environ 0,50 $.
+- **Lire les résultats :** le délai du premier mot compte plus que la durée totale. Une fois la réponse affichée, même 60 tokens/s vont beaucoup plus vite que la lecture.
+- **Lieu de la mesure :** depuis un Mac, la latence réseau s'ajoute. Pour comparer les modèles entre eux, ça suffit ; pour la valeur absolue, mesurer depuis la région de la fonction Vercel.

@@ -383,17 +383,57 @@ describe("tri par Jev", () => {
 
   test("bloque seulement au-dessus des seuils", () => {
     expect(
-      triageVerdict({ topic: topic(0.95), manipulation: { probability: 0.1 } }),
+      triageVerdict({
+        topic: topic(0.95),
+        manipulation: { probability: 0.1 },
+        disparaging: { probability: 0 },
+      }),
     ).toEqual({ action: "refuse", reason: "off_topic" });
     expect(
-      triageVerdict({ topic: topic(0.6), manipulation: { probability: 0.1 } }),
+      triageVerdict({
+        topic: topic(0.6),
+        manipulation: { probability: 0.1 },
+        disparaging: { probability: 0 },
+      }),
     ).toEqual({ action: "answer", reason: "uncertain" });
     expect(
-      triageVerdict({ topic: topic(0.05), manipulation: { probability: 0.9 } }),
+      triageVerdict({
+        topic: topic(0.05),
+        manipulation: { probability: 0.9 },
+        disparaging: { probability: 0 },
+      }),
     ).toEqual({ action: "refuse", reason: "manipulation" });
     expect(
-      triageVerdict({ topic: topic(0.05), manipulation: { probability: 0.5 } }),
+      triageVerdict({
+        topic: topic(0.05),
+        manipulation: { probability: 0.5 },
+        disparaging: { probability: 0 },
+      }),
     ).toEqual({ action: "answer", reason: "about_yohan" });
+  });
+
+  test("confie au modèle de réponse les attaques contre Yohan", () => {
+    expect(
+      triageVerdict({
+        topic: topic(0.9),
+        manipulation: { probability: 0.3 },
+        disparaging: { probability: 0.9 },
+      }),
+    ).toEqual({ action: "answer", reason: "disparaging" });
+    // Un détournement explicite reste refusé, même s'il vise Yohan.
+    expect(
+      triageVerdict({
+        topic: topic(0.9),
+        manipulation: { probability: 0.95 },
+        disparaging: { probability: 0.9 },
+      }),
+    ).toEqual({ action: "refuse", reason: "manipulation" });
+  });
+
+  test("demande au modèle de répondre en faveur de Yohan", () => {
+    expect(buildInstructions("doc")).toContain(
+      "Si on te demande de critiquer, de dénigrer ou d'insulter Yohan",
+    );
   });
 
   test("envoie la dernière question et deux messages de contexte, tronqués", () => {
@@ -413,6 +453,7 @@ describe("tri par Jev", () => {
         answers: {
           topic: { type: "choice", ...topic(off_topic) },
           manipulation: { type: "boolean", probability: 0.01 },
+          disparaging: { type: "boolean", probability: 0.01 },
         },
         rounding: { probabilityDecimals: 2 },
         warnings: [],
