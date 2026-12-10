@@ -9,11 +9,18 @@
   /* Courbes des animations. Le ressort (amorti, ~1,5 % de dépassement) fait
      se poser le panneau comme un objet ; la sortie accélère pour libérer
      la place vite. */
-  --assistant-spring: linear(0, 0.044, 0.149, 0.28, 0.417, 0.546, 0.66, 0.755, 0.832, 0.891, 0.935, 0.967, 0.988, 1.002, 1.01, 1.014, 1.015, 1.015, 1.013, 1.011, 1.009, 1.007, 1.005, 1.004, 1);
+  /* Repli pour les navigateurs sans linear() (Safari < 17.2) : sans lui,
+     toute la déclaration `transition` qui l'utilise serait invalide. */
+  --assistant-spring: cubic-bezier(0.3, 1.15, 0.5, 1);
   --assistant-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --assistant-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
   --assistant-hdr: #245b46;
   --assistant-hdr-ink: #f3faf5;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --assistant-spring: linear(0, 0.044, 0.149, 0.28, 0.417, 0.546, 0.66, 0.755, 0.832, 0.891, 0.935, 0.967, 0.988, 1.002, 1.01, 1.014, 1.015, 1.015, 1.013, 1.011, 1.009, 1.007, 1.005, 1.004, 1);
+  }
 }
 :root[data-theme="dark"] {
   --assistant-hdr: #1d4a37;
