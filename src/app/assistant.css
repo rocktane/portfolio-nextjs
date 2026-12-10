@@ -6,6 +6,12 @@
    4,96:1 et 5,44:1 ; contour de focus dans la couleur du texte de l'en-tête,
    car le vert habituel du focus disparaît sur ce fond en thème clair. */
 :root {
+  /* Courbes des animations. Le ressort (amorti, ~1,5 % de dépassement) fait
+     se poser le panneau comme un objet ; la sortie accélère pour libérer
+     la place vite. */
+  --assistant-spring: linear(0, 0.044, 0.149, 0.28, 0.417, 0.546, 0.66, 0.755, 0.832, 0.891, 0.935, 0.967, 0.988, 1.002, 1.01, 1.014, 1.015, 1.015, 1.013, 1.011, 1.009, 1.007, 1.005, 1.004, 1);
+  --assistant-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --assistant-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
   --assistant-hdr: #245b46;
   --assistant-hdr-ink: #f3faf5;
 }
@@ -54,6 +60,28 @@
   width: 22px;
   height: 22px;
 }
+/* Bulle et croix dans la même case : l'une sort en tournant quand l'autre entre. */
+.assistant-launcher-icon {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.12s linear,
+    rotate 0.4s var(--assistant-spring),
+    scale 0.4s var(--assistant-spring);
+}
+.assistant-launcher-icon[data-icon="close"],
+.assistant-launcher[data-open] .assistant-launcher-icon[data-icon="chat"] {
+  opacity: 0;
+  rotate: 45deg;
+  scale: 0.6;
+}
+.assistant-launcher-icon[data-icon="close"] {
+  rotate: -45deg;
+}
+.assistant-launcher[data-open] .assistant-launcher-icon[data-icon="close"] {
+  opacity: 1;
+  rotate: 0deg;
+  scale: 1;
+}
 /* À l'accueil, le QR code du CV occupe le coin : la bulle se range à sa gauche. */
 @media (min-width: 761px) {
   html:has(.cv-qr) .assistant-launcher {
@@ -76,6 +104,25 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: 0 16px 48px color-mix(in srgb, var(--ink) 20%, transparent);
+  /* Le panneau sort de la bulle (origine calculée par UI SDK) d'un seul
+     bloc : il devient opaque presque tout de suite pour ne pas laisser voir
+     la page au travers, puis se déplie avec le ressort. */
+  transform-origin: var(--transform-origin, 100% 100%);
+  transition:
+    opacity 0.1s linear,
+    scale 0.5s var(--assistant-spring);
+}
+.assistant-panel[data-starting-style] {
+  opacity: 0;
+  scale: 0.5;
+}
+/* À la fermeture, il rentre dans la bulle et ne s'efface qu'à la fin. */
+.assistant-panel[data-ending-style] {
+  opacity: 0;
+  scale: 0.5;
+  transition:
+    opacity 0.08s linear 0.1s,
+    scale 0.18s var(--assistant-ease-in);
 }
 .assistant-panel[data-view="home"] {
   background: var(--paper);
@@ -94,6 +141,33 @@
     transform: none !important;
     border: 0;
     border-radius: 0;
+  }
+  /* En plein écran, le panneau monte du bas comme une feuille, et y redescend. */
+  .assistant-panel {
+    transition: translate 0.42s var(--assistant-ease-out);
+  }
+  .assistant-panel:is([data-starting-style], [data-ending-style]) {
+    opacity: 1;
+    scale: none;
+    translate: 0 100% !important;
+  }
+  .assistant-panel[data-ending-style] {
+    transition: translate 0.24s var(--assistant-ease-in);
+  }
+}
+
+/* Mouvement réduit : un simple fondu, sans échelle ni déplacement. */
+@media (prefers-reduced-motion: reduce) {
+  .assistant-panel,
+  .assistant-panel:is([data-starting-style], [data-ending-style]),
+  .assistant-launcher-icon {
+    scale: none !important;
+    rotate: none !important;
+    translate: none !important;
+    transition: opacity 0.15s linear !important;
+  }
+  .assistant-panel:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
   }
 }
 
