@@ -163,8 +163,29 @@ test.describe("assistant du portfolio", () => {
     await page.goto("/");
     await launcher(page).click();
     await expect(ask(page)).toBeFocused();
-    const box = await panel(page).boundingBox();
-    expect(box).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+    // Mesure une fois l'animation d'entrée terminée.
+    await expect
+      .poll(() => panel(page).boundingBox())
+      .toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  });
+
+  test("s'anime à l'ouverture et à la fermeture", async ({ page }) => {
+    await page.goto("/");
+    await launcher(page).click();
+    await expect(panel(page)).toBeVisible();
+    // L'entrée part de la bulle, puis le panneau se pose à pleine échelle.
+    await expect
+      .poll(() =>
+        panel(page).evaluate((el) => {
+          const s = getComputedStyle(el);
+          return [s.opacity, s.scale];
+        }),
+      )
+      .toEqual(["1", "none"]);
+    await page.keyboard.press("Escape");
+    // La sortie laisse le panneau monté le temps de s'effacer.
+    await expect(panel(page)).toHaveAttribute("data-ending-style", "");
+    await expect(panel(page)).toHaveCount(0);
   });
 
   test("se range à gauche du QR code du CV sur l'accueil", async ({ page }) => {

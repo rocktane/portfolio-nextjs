@@ -57,11 +57,17 @@ export default function AssistantWidget() {
         onPointerEnter={() => void loadChat()}
         onFocus={() => void loadChat()}
       >
-        {open ? (
-          <XIcon aria-hidden="true" />
-        ) : (
-          <MessageCircleIcon aria-hidden="true" />
-        )}
+        {/* Les deux icônes restent montées : elles se croisent en tournant. */}
+        <MessageCircleIcon
+          className="assistant-launcher-icon"
+          data-icon="chat"
+          aria-hidden="true"
+        />
+        <XIcon
+          className="assistant-launcher-icon"
+          data-icon="close"
+          aria-hidden="true"
+        />
       </PopoverTrigger>
       <PopoverContent
         className="assistant-panel"
