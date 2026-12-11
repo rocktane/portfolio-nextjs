@@ -42,8 +42,11 @@ export function createLocalStore<T>(
       window.removeEventListener("storage", onStorage);
     };
   }
-  function set(value: T) {
-    current = value;
+  /**
+   * Stores a value. When storage is denied the value is kept in memory for
+   * this visit, unless `strict`: then nothing changes and false is returned.
+   */
+  function set(value: T, { strict = false } = {}) {
     let persisted = true;
     try {
       const raw = JSON.stringify(value);
@@ -51,7 +54,9 @@ export function createLocalStore<T>(
       observed = raw;
     } catch {
       persisted = false;
+      if (strict) return false;
     }
+    current = value;
     listeners.forEach((listener) => listener());
     return persisted;
   }

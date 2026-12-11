@@ -149,8 +149,15 @@ describe("brouillon des réglages", () => {
     };
     try {
       expect(saveDraft()).toBe(false);
+      // Rien n'est considéré comme enregistré : le brouillon reste à
+      // réessayer ou annuler, et le cache du chargement n'est pas touché.
+      expect(hasDraft()).toBe(true);
+      expect(settingsStore.get().accent).toBe("foret");
+      expect(effectiveSettings().accent).toBe("ocean");
     } finally {
       globalThis.localStorage.setItem = setItem;
     }
+    expect(saveDraft()).toBe(true);
+    expect(settingsStore.get().accent).toBe("ocean");
   });
 });

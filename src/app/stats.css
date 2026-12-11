@@ -90,7 +90,8 @@
   border: 0;
   border-radius: calc(5px * var(--radius-scale));
   background: transparent;
-  color: var(--soft-ink);
+  /* --soft-ink n'atteint pas 4,5:1 sur la carte en thème clair. */
+  color: var(--ink-secondary);
   font: 600 13px Manrope, sans-serif;
   cursor: pointer;
 }

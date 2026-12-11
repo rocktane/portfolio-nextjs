@@ -1052,9 +1052,15 @@ function LeaveGuard({
       history.pushState(history.state, "", location.href);
       guarded.current = true;
     }
+    // Adresse affichée (onglet compris) : Retour puis Rester y revient.
+    let href = location.href;
+    const onTab = () => {
+      href = location.href;
+    };
     const onPop = () => {
       if (!hasDraft()) return;
-      history.pushState(history.state, "", location.href);
+      history.pushState(history.state, "", href);
+      window.dispatchEvent(new Event(TAB_EVENT));
       setPending("back");
     };
     const onUnload = (event: BeforeUnloadEvent) => {
@@ -1088,6 +1094,7 @@ function LeaveGuard({
       event.stopPropagation();
       setPending(url.pathname + url.search + url.hash);
     };
+    window.addEventListener(TAB_EVENT, onTab);
     window.addEventListener("popstate", onPop);
     window.addEventListener("beforeunload", onUnload);
     document.addEventListener("click", onClick, true);
@@ -1099,6 +1106,7 @@ function LeaveGuard({
     });
     return () => {
       releaseGuard();
+      window.removeEventListener(TAB_EVENT, onTab);
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("click", onClick, true);

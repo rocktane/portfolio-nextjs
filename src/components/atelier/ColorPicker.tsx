@@ -1,11 +1,5 @@
 "use client";
-import {
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 type Hsv = { h: number; s: number; v: number };
 
@@ -76,25 +70,6 @@ export default function ColorPicker({
       v: clamp(1 - (event.clientY - rect.top) / rect.height),
     });
   }
-  /** Flèches : gauche/droite pour la saturation, haut/bas pour la luminosité. */
-  function nudge(event: KeyboardEvent<HTMLInputElement>) {
-    const step = event.shiftKey ? 0.1 : 0.01;
-    const moves: Record<string, [number, number]> = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, step],
-      ArrowDown: [0, -step],
-    };
-    const move = moves[event.key];
-    if (!move) return;
-    event.preventDefault();
-    commit({
-      h: shown.h,
-      s: clamp(shown.s + move[0]),
-      v: clamp(shown.v + move[1]),
-    });
-  }
-
   return (
     <div
       className="color-picker"
@@ -106,7 +81,8 @@ export default function ColorPicker({
       }
     >
       {/* Le carré se manipule à la souris ou au doigt ; au clavier et pour
-          les technologies d'assistance, deux réglettes indépendantes. */}
+          les technologies d'assistance, deux réglettes indépendantes dont
+          les flèches ne changent que leur propre valeur. */}
       <div
         ref={area}
         className="color-picker-area"
@@ -131,7 +107,6 @@ export default function ColorPicker({
           max={100}
           value={Math.round(shown.s * 100)}
           aria-valuetext={percent(shown.s)}
-          onKeyDown={nudge}
           onChange={(event) =>
             commit({ ...shown, s: Number(event.currentTarget.value) / 100 })
           }
@@ -144,7 +119,6 @@ export default function ColorPicker({
           max={100}
           value={Math.round(shown.v * 100)}
           aria-valuetext={percent(shown.v)}
-          onKeyDown={nudge}
           onChange={(event) =>
             commit({ ...shown, v: Number(event.currentTarget.value) / 100 })
           }

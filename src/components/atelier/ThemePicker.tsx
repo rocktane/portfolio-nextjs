@@ -10,6 +10,7 @@ import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
   applyTheme,
+  readThemePreference,
   saveThemePreference,
   subscribeTheme,
   type ThemePreference,
@@ -152,6 +153,15 @@ export default function ThemePicker() {
             data-value={option.value}
             aria-label={option.label}
             title={option.label}
+            onClick={(event) => {
+              // Déjà affiché en aperçu (page Réglages) mais pas enregistré :
+              // le groupe ne signale aucun changement, on enregistre ici.
+              if (
+                option.value === preference &&
+                option.value !== readThemePreference()
+              )
+                choose(option.value, event.currentTarget);
+            }}
           >
             <Icon name={option.icon} />
           </SegmentedControlItem>

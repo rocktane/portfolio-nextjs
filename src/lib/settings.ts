@@ -154,19 +154,25 @@ export function isDefault() {
 }
 /**
  * Écrit le brouillon dans le localStorage, par-dessus les réglages enregistrés
- * les plus récents. Faux si une écriture est refusée : les réglages restent
- * appliqués pour cette visite.
+ * les plus récents. Faux si l'écriture est refusée : le brouillon est alors
+ * gardé tel quel, toujours appliqué, pour réessayer ou annuler.
  */
 export function saveDraft() {
   const saving = draft;
   if (!saving) return true;
-  draft = null;
-  const settingsSaved = Object.keys(saving.changes).length
-    ? settingsStore.set({ ...settingsStore.get(), ...saving.changes })
-    : true;
+  if (
+    Object.keys(saving.changes).length &&
+    !settingsStore.set(
+      { ...settingsStore.get(), ...saving.changes },
+      { strict: true },
+    )
+  )
+    return false;
+  // Le thème n'a pas de mode strict : s'il échoue, il reste appliqué pour
+  // la visite, comme un choix fait dans l'en-tête.
   const themeSaved = saving.theme ? saveThemePreference(saving.theme) : true;
   setDraft(null);
-  return settingsSaved && themeSaved;
+  return themeSaved;
 }
 /** Oublie le brouillon : le site revient aux réglages enregistrés. */
 export function discardDraft() {
