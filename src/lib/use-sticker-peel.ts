@@ -223,6 +223,8 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
       void ensure().then((sticker) => {
         // Released before Three.js was ready: nothing to peel.
         if (!sticker || !holding.current) return;
+        // Held before any hover drew it: copy the tile first.
+        capture(sticker);
         sticker.press();
         // Already dragged while it loaded: off whole at once.
         if (dragged.current) sticker.detach();
@@ -232,7 +234,7 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
       dragged.current = false;
       peel.current?.release();
     }
-  }, [held, enabled, ensure]);
+  }, [capture, held, enabled, ensure]);
 
   // Fetch Three.js while the page is idle so the first hover answers at once.
   useEffect(() => {
