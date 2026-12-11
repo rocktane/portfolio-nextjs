@@ -160,4 +160,25 @@ describe("brouillon des réglages", () => {
     expect(saveDraft()).toBe(true);
     expect(settingsStore.get().accent).toBe("ocean");
   });
+
+  test("un thème refusé reste dans le brouillon", () => {
+    editSettings({ accent: "prune" });
+    editTheme("dark");
+    const setItem = globalThis.localStorage.setItem;
+    globalThis.localStorage.setItem = (key: string, value: string) => {
+      if (key === THEME_KEY) throw new Error("QuotaExceededError");
+      setItem(key, value);
+    };
+    try {
+      expect(saveDraft()).toBe(false);
+      expect(effectiveTheme()).toBe("dark");
+      expect(storage.has(THEME_KEY)).toBe(false);
+      expect(hasDraft()).toBe(true);
+    } finally {
+      globalThis.localStorage.setItem = setItem;
+    }
+    expect(saveDraft()).toBe(true);
+    expect(storage.get(THEME_KEY)).toBe("dark");
+    expect(settingsStore.get().accent).toBe("prune");
+  });
 });

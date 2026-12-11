@@ -660,10 +660,10 @@
   width: 18px;
   height: 18px;
 }
-/* La barre d'enregistrement des Réglages reste cliquable : la bulle monte
-   au-dessus tant qu'elle est affichée. */
-html:has(.settings-savebar) .assistant-launcher {
-  bottom: 96px;
+/* La barre d'enregistrement des Réglages s'arrête avant la bulle, pour que
+   ses boutons restent cliquables sans que la bulle couvre la page. */
+html:has(.assistant-launcher) .settings-savebar {
+  margin-right: 64px;
 }
 /* Avant l'hydratation, SETTINGS_INIT a déjà posé data-assistant : la bulle
    rendue par le serveur ne doit pas apparaître si l'assistant est masqué, ni

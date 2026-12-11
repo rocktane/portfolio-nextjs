@@ -27,16 +27,23 @@ let resolveTheme: () => ThemePreference = readThemePreference;
 export function setThemeResolver(resolver: () => ThemePreference) {
   resolveTheme = resolver;
 }
-/** Faux si la préférence n'a pas pu être enregistrée. */
-export function saveThemePreference(preference: ThemePreference) {
-  sessionPreference = preference;
+/**
+ * Faux si la préférence n'a pas pu être enregistrée. Elle reste alors
+ * appliquée pour la visite, sauf avec `strict` : rien ne change.
+ */
+export function saveThemePreference(
+  preference: ThemePreference,
+  { strict = false } = {},
+) {
   try {
     if (preference === "system") localStorage.removeItem(THEME_KEY);
     else localStorage.setItem(THEME_KEY, preference);
     storageWritable = true;
   } catch {
+    if (strict) return false;
     storageWritable = false;
   }
+  sessionPreference = preference;
   applyTheme(preference);
   window.dispatchEvent(new Event("atelier:theme"));
   return storageWritable;
