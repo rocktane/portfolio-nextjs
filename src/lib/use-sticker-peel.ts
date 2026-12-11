@@ -72,6 +72,9 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
   const pointer = useRef<Point | null>(null);
   const holding = useRef(false);
   const pressedAt = useRef<{ x: number; y: number } | null>(null);
+  const dragged = useRef(false);
+  // The link lives in a portal: found at first use, not at mount.
+  const anchorRef = useRef<HTMLAnchorElement | null>(null);
   holding.current = held;
 
   const ensure = useCallback(() => {
@@ -85,6 +88,7 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
         // Turned off (or unmounted) while loading.
         if (!element || !face || loading.current !== pending) return null;
         const anchor = element.closest("a");
+        anchorRef.current = anchor;
         peel.current = new StickerPeel(element, face.offsetWidth, (idle) => {
           if (!anchor) return;
           if (idle) delete anchor.dataset.peeling;
@@ -151,23 +155,30 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
     return { x: clamp(x / side), y: clamp(-y / side) };
   }, []);
 
+  /** Starts the engine, then follows the gesture as it is by then. */
+  const start = useCallback(() => {
+    void ensure().then((sticker) => {
+      if (!sticker) return;
+      capture(sticker);
+      // Follow where the pointer is now, if it is still over the sticker.
+      if (pointer.current) sticker.hover(pointer.current.x, pointer.current.y);
+    });
+  }, [capture, ensure]);
+
   const enter = useCallback(
     (event: PointerEvent<HTMLElement>) => {
       if (!enabled) return;
       pointer.current = locate(event);
-      void ensure().then((sticker) => {
-        if (!sticker) return;
-        capture(sticker);
-        // Follow where the pointer is now, if it is still over the sticker.
-        if (pointer.current) sticker.hover(pointer.current.x, pointer.current.y);
-      });
+      start();
     },
-    [capture, enabled, ensure, locate],
+    [enabled, locate, start],
   );
 
   const down = useCallback(
     (event: PointerEvent<HTMLElement>) => {
-      if (enabled) pressedAt.current = { x: event.clientX, y: event.clientY };
+      if (!enabled) return;
+      pressedAt.current = { x: event.clientX, y: event.clientY };
+      dragged.current = false;
     },
     [enabled],
   );
@@ -177,19 +188,24 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
       if (!enabled) return;
       const point = locate(event);
       pointer.current = point;
-      const sticker = peel.current;
-      if (!sticker || !point) return;
-      sticker.hover(point.x, point.y);
       // Same threshold as the drag: moving it lifts it off whole at once.
-      const start = pressedAt.current;
+      const from = pressedAt.current;
       if (
         holding.current &&
-        start &&
-        Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 5
+        from &&
+        Math.hypot(event.clientX - from.x, event.clientY - from.y) >= 5
       )
-        sticker.detach();
+        dragged.current = true;
+      const sticker = peel.current;
+      // Sticker mode turned back on under the pointer: start it here.
+      if (!sticker) {
+        if (point && !loading.current) start();
+        return;
+      }
+      if (point) sticker.hover(point.x, point.y);
+      if (dragged.current) sticker.detach();
     },
-    [enabled, locate],
+    [enabled, locate, start],
   );
 
   const leave = useCallback(() => {
@@ -200,15 +216,20 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     const anchor = canvas.current?.closest("a");
+    if (anchor) anchorRef.current = anchor;
     // A sticker picked up is stuck back on top of the others.
     if (held && anchor) bringToTop(anchor);
     if (held) {
       void ensure().then((sticker) => {
         // Released before Three.js was ready: nothing to peel.
-        if (holding.current) sticker?.press();
+        if (!sticker || !holding.current) return;
+        sticker.press();
+        // Already dragged while it loaded: off whole at once.
+        if (dragged.current) sticker.detach();
       });
     } else {
       pressedAt.current = null;
+      dragged.current = false;
       peel.current?.release();
     }
   }, [held, enabled, ensure]);
@@ -216,7 +237,8 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
   // Fetch Three.js while the page is idle so the first hover answers at once.
   useEffect(() => {
     if (!enabled) return;
-    const preload = () => void import("@/lib/sticker-peel");
+    // A failed preload is retried, and handled, by the first hover.
+    const preload = () => void import("@/lib/sticker-peel").catch(() => {});
     if (typeof window.requestIdleCallback === "function") {
       const id = requestIdleCallback(preload, { timeout: 4000 });
       return () => cancelIdleCallback(id);
@@ -229,11 +251,12 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
   // the tile leaves the stickers' stacking order.
   useEffect(() => {
     if (!enabled) return;
-    const anchor = tile.current?.closest("a");
+    const session = anchorRef;
     return () => {
       peel.current?.dispose();
       peel.current = null;
       loading.current = null;
+      const anchor = session.current;
       if (anchor) {
         delete anchor.dataset.peeling;
         unstack(anchor);

@@ -6,6 +6,15 @@
  * (data-peeling sur le lien).
  */
 
+/*
+ * A sticker peeled at the right edge must not widen the page. The root
+ * setting keeps the body's own from moving to the viewport, where it would
+ * only hide the overflow; on the body it clips it for real.
+ */
+:root[data-home-icons="stickers"],
+:root[data-home-icons="stickers"] body {
+  overflow-x: clip;
+}
 :root[data-home-icons="stickers"] .floating-tool-tile {
   box-shadow: inset 0 1px 0 #ffffffb3;
 }
