@@ -1,0 +1,34 @@
+/*
+ * Logos de l'accueil en stickers (src/lib/sticker-peel.ts), avec le réglage
+ * « Icônes des outils : Stickers » (data-home-icons sur <html>). Un sticker
+ * est collé : il ne lévite pas. Au repos, la tuile DOM s'affiche, à plat et
+ * sans ombre. Dès qu'un coin se décolle, le canvas WebGL prend sa place
+ * (data-peeling sur le lien).
+ */
+
+:root[data-home-icons="stickers"] .floating-tool-tile {
+  box-shadow: inset 0 1px 0 #ffffffb3;
+}
+:root[data-home-icons="stickers"] .floating-tool-bob {
+  position: relative;
+  animation: none;
+}
+
+/* Plus grand que la tuile pour laisser la place au rabat soulevé. */
+.floating-sticker {
+  position: absolute;
+  /* CANVAS_RATIO (2.4) fois la tuile : rabat et ombre du sticker en l'air. */
+  left: -70%;
+  top: -70%;
+  width: 240%;
+  height: 240%;
+  rotate: var(--tilt, 0deg);
+  pointer-events: none;
+  visibility: hidden;
+}
+:root[data-home-icons="stickers"] .floating-tool[data-peeling] .floating-sticker {
+  visibility: visible;
+}
+:root[data-home-icons="stickers"] .floating-tool[data-peeling] .floating-tool-tile {
+  visibility: hidden;
+}

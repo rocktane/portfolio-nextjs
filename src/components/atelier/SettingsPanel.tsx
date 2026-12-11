@@ -16,6 +16,7 @@ import {
 import {
   accents,
   assistantLayouts,
+  homeIconStyles,
   avatarColors,
   BASE_RADIUS_PX,
   clearLocalData,
@@ -680,6 +681,31 @@ export default function SettingsPanel() {
                       <i className="mock-side" />
                       <i className="mock-main" />
                     </Preview>
+                  ))}
+                </Choice>
+              </Field>
+            </Group>
+
+            <Group
+              title="Accueil"
+              description="Les logos des outils posés autour de la présentation."
+            >
+              <Field
+                id="setting-home-icons"
+                title="Icônes des outils"
+                description="Flottantes, elles lévitent doucement. En stickers, le coin sous la souris se décolle, et un clic décolle le sticker pour le déplacer."
+              >
+                <Choice
+                  label="setting-home-icons"
+                  className="settings-segmented"
+                  indicator
+                  value={settings.homeIcons}
+                  onChange={(homeIcons) => set({ homeIcons })}
+                >
+                  {homeIconStyles.map((h) => (
+                    <SegmentedControlItem key={h.value} value={h.value}>
+                      {h.label}
+                    </SegmentedControlItem>
                   ))}
                 </Choice>
               </Field>

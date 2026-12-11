@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { subscribeSidebar } from "@/lib/sidebar";
 import { useFloatingDrag, type FloatPosition } from "@/lib/use-floating-drag";
+import { useSettings } from "@/lib/settings";
+import { useStickerPeel } from "@/lib/use-sticker-peel";
 
 const tools = [
   {
@@ -49,6 +51,15 @@ function FloatingTool({ tool }: { tool: (typeof tools)[number] }) {
   const marker = useRef<HTMLSpanElement>(null);
   const { link, position, held, place, read, cancel, handlers } =
     useFloatingDrag(constrain);
+
+  const stickers = useSettings().homeIcons === "stickers";
+  const {
+    canvas,
+    tile: face,
+    enter: peelEnter,
+    move: peelMove,
+    leave: peelLeave,
+  } = useStickerPeel(held, stickers);
 
   useLayoutEffect(() => {
     function measure() {
@@ -123,9 +134,22 @@ function FloatingTool({ tool }: { tool: (typeof tools)[number] }) {
               } as CSSProperties
             }
             {...handlers}
+            onPointerEnter={peelEnter}
+            onPointerMove={(event) => {
+              peelMove(event);
+              handlers.onPointerMove(event);
+            }}
+            onPointerLeave={peelLeave}
           >
             <span className="floating-tool-bob">
-              <span className="floating-tool-tile">
+              {stickers && (
+                <canvas
+                  ref={canvas}
+                  className="floating-sticker"
+                  aria-hidden="true"
+                />
+              )}
+              <span ref={face} className="floating-tool-tile">
                 {/* Paired exports use the same vector geometry in both themes. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

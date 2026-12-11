@@ -38,6 +38,10 @@ export const assistantLayouts = [
   { value: "bulle", label: "Bulle" },
   { value: "panneau", label: "Panneau latéral" },
 ] as const;
+export const homeIconStyles = [
+  { value: "flottantes", label: "Flottantes" },
+  { value: "stickers", label: "Stickers" },
+] as const;
 export const avatarColors = [
   { value: "abricot", label: "Abricot", swatch: "#f3c08c" },
   { value: "menthe", label: "Menthe", swatch: "#a9dcbd" },
@@ -62,6 +66,8 @@ export type Settings = {
   sidebarStyle: Values<typeof sidebarStyles>;
   assistantLayout: Values<typeof assistantLayouts>;
   assistantHidden: boolean;
+  /** Logos des outils sur l'accueil : flottants, ou stickers à décoller. */
+  homeIcons: Values<typeof homeIconStyles>;
   reduceMotion: boolean;
   highContrast: boolean;
   underlineLinks: boolean;
@@ -78,6 +84,7 @@ export const defaultSettings: Settings = {
   sidebarStyle: "flottante",
   assistantLayout: "bulle",
   assistantHidden: false,
+  homeIcons: "flottantes",
   reduceMotion: false,
   highContrast: false,
   underlineLinks: false,
@@ -103,6 +110,7 @@ const validators: { [K in keyof Settings]: (value: unknown) => boolean } = {
   sidebarStyle: oneOf(sidebarStyles.map((s) => s.value)),
   assistantLayout: oneOf(assistantLayouts.map((l) => l.value)),
   assistantHidden: isBoolean,
+  homeIcons: oneOf(homeIconStyles.map((h) => h.value)),
   reduceMotion: isBoolean,
   highContrast: isBoolean,
   underlineLinks: isBoolean,
