@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { guardNavigation } from "@/lib/navigation-guard";
 import { useRouter } from "next/navigation";
 import { projects } from "@/data/projects";
 import { normalizeSearch } from "@/lib/atelier";
@@ -106,7 +107,7 @@ export default function CommandPalette() {
     setOpen(false);
     if ("external" in entry && entry.external)
       window.open(entry.href, "_blank", "noopener,noreferrer");
-    else router.push(entry.href);
+    else if (!guardNavigation(entry.href)) router.push(entry.href);
   }
   return (
     <Dialog open={open} onOpenChange={show}>

@@ -112,7 +112,7 @@ input:focus-visible {
   background: var(--action);
   color: var(--on-action);
   padding: 12px 18px;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
 }
 .skip-link:focus {
   transform: none;
@@ -178,7 +178,7 @@ input:focus-visible {
   flex-shrink: 0;
   background: var(--avatar-bg);
   color: var(--avatar-ink);
-  border-radius: 13px;
+  border-radius: calc(13px * var(--radius-scale));
   font:
     600 19px "Space Grotesk",
     sans-serif;
@@ -240,7 +240,7 @@ input:focus-visible {
   padding: 0 5px;
   line-height: 20px;
   border: 1px solid var(--border-strong);
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   background: var(--paper);
   font-weight: 600;
   font-size: 13px;
@@ -258,7 +258,7 @@ input:focus-visible {
   left: 0;
   z-index: -1;
   pointer-events: none;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--action);
   visibility: hidden;
 }
@@ -276,7 +276,7 @@ input:focus-visible {
   min-height: 46px;
   padding: 11px 12px;
   color: var(--ink-secondary);
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   font-size: 13px;
 }
 .sidebar-nav > a:hover {
@@ -298,7 +298,7 @@ input:focus-visible {
   height: 22px;
   display: grid;
   place-items: center;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
   background: var(--muted-chip);
   color: var(--muted-chip-ink);
   font-size: 11px;
@@ -326,7 +326,7 @@ input:focus-visible {
   gap: 7px;
   min-height: 39px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--button-surface);
   font-size: 12px;
   font-weight: 600;
@@ -525,7 +525,7 @@ input:focus-visible {
   gap: 12px;
   min-height: 46px;
   padding: 11px 17px;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
@@ -558,7 +558,7 @@ input:focus-visible {
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
 }
 .view-switch > button {
   display: grid;
@@ -566,7 +566,7 @@ input:focus-visible {
   min-width: 38px;
   min-height: 38px;
   border: 0;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
   background: transparent;
   color: var(--soft-ink);
 }
@@ -599,7 +599,7 @@ input:focus-visible {
   padding: 9px 11px;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   color: var(--ink-secondary);
   font-size: 13px;
   transition: color 0.2s ease;
@@ -615,7 +615,7 @@ input:focus-visible {
   width: var(--segmented-control-indicator-width);
   height: var(--segmented-control-indicator-height);
   background: var(--selected);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   pointer-events: none;
   transition:
     top 0.32s cubic-bezier(0.32, 0.72, 0, 1),
@@ -664,7 +664,7 @@ input:focus-visible {
   padding: 0 11px;
   background: var(--input-bg);
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
 }
 .project-search > svg {
   width: 16px;
@@ -706,13 +706,14 @@ input:focus-visible {
   overflow: hidden;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
 }
 .project-shot {
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: 8px 8px 0 0;
+  border-radius: calc(8px * var(--radius-scale)) calc(8px * var(--radius-scale))
+    0 0;
 }
 /* Un cadre fixe : une capture d'un autre format (Geeft, 1.43) ne doit pas
    décaler les cartes voisines de la même rangée. */
@@ -734,7 +735,7 @@ input:focus-visible {
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   opacity: 0;
 }
 .project-shot:hover .project-open,
@@ -896,7 +897,7 @@ input:focus-visible {
   padding: 55px 24px;
   text-align: center;
   border: 1px dashed var(--border);
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
 }
 .empty-results > svg {
   width: 30px;
@@ -943,7 +944,7 @@ input:focus-visible {
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
   background: var(--card);
 }
 .project-detail .project-capture {
@@ -1040,7 +1041,7 @@ input:focus-visible {
   padding: 4px 8px;
   background: var(--surface);
   color: var(--tag-ink);
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
   font-size: 11px;
 }
 .career-actions {
@@ -1213,7 +1214,7 @@ input:focus-visible {
     width: 31px;
     height: 31px;
     font-size: 15px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--radius-scale));
   }
   .guest-text {
     display: block;
@@ -1276,7 +1277,7 @@ input:focus-visible {
     gap: 7px;
     padding: 4px 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: calc(6px * var(--radius-scale));
     background: transparent;
   }
   .header-weather .weather-condition {
@@ -1476,7 +1477,9 @@ input:focus-visible {
     max-height: none;
   }
 }
-@media (max-height: 760px) and (min-width: 761px) {
+/* Seuil relevé avec l'entrée Réglages : onze liens doivent tenir sans
+   défilement jusqu'à ~820 px de haut (1366 × 768 compris). */
+@media (max-height: 820px) and (min-width: 761px) {
   .sidebar-nav {
     gap: 3px;
   }
@@ -1530,7 +1533,7 @@ input:focus-visible {
 }
 .project-technologies li {
   padding: 3px 6px;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   background: var(--paper);
   color: var(--ink-secondary);
   font-size: 10px;
@@ -1653,7 +1656,7 @@ input:focus-visible {
   justify-content: space-between;
   gap: 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
   font:
     500 25px/1.2 "Space Grotesk",
     sans-serif;
@@ -1837,7 +1840,7 @@ input:focus-visible {
   min-height: 38px;
   padding: 7px 10px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: transparent;
   color: var(--ink-secondary);
   font-size: 12px;
@@ -1860,7 +1863,7 @@ input:focus-visible {
   margin: 64px auto;
   padding: 20px;
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: calc(12px * var(--radius-scale));
   background: var(--paper);
   color: var(--ink);
 }
@@ -1891,7 +1894,7 @@ input:focus-visible {
   gap: 10px;
   padding: 0 10px;
   border: 1px solid var(--border-strong);
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--card);
 }
 .command-search:focus-within {
@@ -1928,7 +1931,7 @@ input:focus-visible {
   gap: 16px;
   text-align: left;
   border: 0;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   background: transparent;
   padding: 11px 10px;
 }
@@ -2062,13 +2065,13 @@ input:focus-visible {
     max-width: 100%;
     max-height: 100%;
     border: 1px solid var(--border);
-    border-radius: 9px;
+    border-radius: calc(9px * var(--radius-scale));
   }
   .project-detail .project-no-capture {
     min-height: 0;
     height: 100%;
     width: 100%;
-    border-radius: 9px;
+    border-radius: calc(9px * var(--radius-scale));
   }
   .detail-metadata > p {
     margin-top: 12px;
@@ -2201,11 +2204,11 @@ body::before {
   height: 100%;
   border-radius: 24%;
   rotate: var(--tilt, 0deg);
-  background: #245b46;
+  background: var(--forest);
   border: 1px solid var(--border-strong);
   box-shadow:
-    0 3px 4px #193e3208,
-    0 18px 30px -12px #193e322e,
+    0 3px 4px color-mix(in srgb, var(--ink) 3%, transparent),
+    0 18px 30px -12px color-mix(in srgb, var(--ink) 18%, transparent),
     inset 0 1px 0 #ffffffb3;
 }
 .floating-tool img {
@@ -2226,7 +2229,7 @@ body::before {
   display: none;
 }
 :root[data-theme="dark"] .floating-tool-tile {
-  background: #a4d7b5;
+  background: var(--forest);
 }
 :root[data-theme="dark"] .floating-tool .floating-logo-white {
   display: none;
@@ -2400,11 +2403,11 @@ body::before {
   border-radius: 24%;
   rotate: -6deg;
   color: #fff;
-  background: #245b46;
+  background: var(--forest);
   border: 1px solid var(--border-strong);
   box-shadow:
-    0 3px 4px #193e3208,
-    0 18px 30px -12px #193e322e,
+    0 3px 4px color-mix(in srgb, var(--ink) 3%, transparent),
+    0 18px 30px -12px color-mix(in srgb, var(--ink) 18%, transparent),
     inset 0 1px 0 #ffffff40;
 }
 .cv-qr-tile svg {
@@ -2416,8 +2419,8 @@ body::before {
   outline-offset: 6px;
 }
 :root[data-theme="dark"] .cv-qr-tile {
-  color: #0c2018;
-  background: #a4d7b5;
+  color: var(--paper);
+  background: var(--forest);
 }
 /* Sur téléphone, le QR ne sert à rien : on est déjà sur l'appareil qui scanne. */
 @media (max-width: 760px), (pointer: coarse) {
@@ -2507,7 +2510,7 @@ button.marseille-weather {
 button.marseille-weather:focus-visible {
   outline: 2px solid var(--forest);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
 }
 .weather-egg-panel {
   display: grid;
@@ -2608,7 +2611,7 @@ button.marseille-weather:focus-visible {
 .header-weather .weather-egg-inner {
   padding: 2px 8px 6px 5px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--card);
   box-shadow: 0 8px 20px rgb(25 62 50 / 14%);
 }

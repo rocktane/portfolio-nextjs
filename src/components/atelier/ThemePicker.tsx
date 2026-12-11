@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  effectiveSettings,
+  effectiveTheme,
+  prefersReducedMotion,
+  useEffectiveTheme,
+} from "@/lib/settings";
+import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
@@ -21,18 +27,17 @@ const options: { value: ThemePreference; label: string; icon: IconName }[] = [
   { value: "system", label: "Système", icon: "monitor" },
   { value: "dark", label: "Sombre", icon: "moon" },
 ];
-const serverPreference = (): ThemePreference => "system";
 export default function ThemePicker() {
-  const preference = useSyncExternalStore(
-    subscribeTheme,
-    readThemePreference,
-    serverPreference,
-  );
+  // Le thème en vigueur, aperçu de la page Réglages compris ; un choix ici
+  // reste enregistré directement et remplace cet aperçu.
+  const preference = useEffectiveTheme();
+  // Suit le mode du système et les autres onglets.
+  useEffect(() => subscribeTheme(() => {}), []);
   const transition = useRef<ViewTransition | null>(null);
   const generation = useRef(0);
   const pathname = usePathname();
   useEffect(() => {
-    applyTheme(readThemePreference());
+    applyTheme(effectiveTheme());
   }, [pathname]);
   function choose(next: ThemePreference, origin: HTMLElement) {
     const version = ++generation.current;
@@ -43,10 +48,12 @@ export default function ThemePicker() {
         flushSync(() => saveThemePreference(next));
     };
     transition.current?.skipTransition();
-    // Same radial View Transition as Exo; no animation for reduced-motion users.
+    // Same radial View Transition as Exo; no animation for reduced-motion
+    // users or when the visitor turned it off in the settings.
     if (
       !document.startViewTransition ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !effectiveSettings().radialThemeTransition ||
+      prefersReducedMotion() ||
       !rect
     ) {
       apply();
@@ -87,7 +94,7 @@ export default function ThemePicker() {
         );
       })
       .catch(() => {
-        applyTheme(readThemePreference());
+        applyTheme(effectiveTheme());
       });
     void view.finished
       .catch(() => {})
@@ -146,6 +153,15 @@ export default function ThemePicker() {
             data-value={option.value}
             aria-label={option.label}
             title={option.label}
+            onClick={(event) => {
+              // Déjà affiché en aperçu (page Réglages) mais pas enregistré :
+              // le groupe ne signale aucun changement, on enregistre ici.
+              if (
+                option.value === preference &&
+                option.value !== readThemePreference()
+              )
+                choose(option.value, event.currentTarget);
+            }}
           >
             <Icon name={option.icon} />
           </SegmentedControlItem>

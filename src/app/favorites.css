@@ -20,7 +20,7 @@
   gap: 14px;
   min-width: 0;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: calc(16px * var(--radius-scale));
   background: var(--card);
 }
 .favorite-icon {
@@ -36,7 +36,7 @@
   width: 46px;
   height: 46px;
   margin: 5px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--app-accent, var(--forest));
   color: #fff;
   text-transform: uppercase;
@@ -166,7 +166,7 @@ button.favorite-get {
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border);
-  border-radius: 24px;
+  border-radius: calc(24px * var(--radius-scale));
   background: var(--card);
   color: var(--ink);
   font-family: Manrope, system-ui, sans-serif;
@@ -224,7 +224,7 @@ button.favorite-get {
   width: 52px;
   height: 52px;
   margin: 6px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--radius-scale));
   font-family: inherit;
 }
 .app-detail-hero-text {
@@ -259,7 +259,7 @@ button.favorite-get {
   min-height: 40px;
   padding: 0 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--button-surface);
   color: var(--ink);
   font:
@@ -303,7 +303,7 @@ button.favorite-get {
   display: block;
   margin-top: 16px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--input-bg);
   border: 1px solid var(--line);
   font-size: 12px;
@@ -354,7 +354,7 @@ button.favorite-get {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--radius-scale));
 }
 .app-detail-family {
   display: flex;
@@ -371,7 +371,7 @@ button.favorite-get {
   padding: 6px 10px;
   min-height: 36px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: transparent;
   color: var(--ink-secondary);
   font:
@@ -428,7 +428,7 @@ button.favorite-get {
   .app-modal {
     width: calc(100% - 24px);
     max-height: calc(100dvh - 24px);
-    border-radius: 20px;
+    border-radius: calc(20px * var(--radius-scale));
   }
   .app-detail-inner {
     padding: 24px;

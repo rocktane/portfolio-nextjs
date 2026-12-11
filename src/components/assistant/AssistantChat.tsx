@@ -237,6 +237,9 @@ function AssistantHome({
   );
 }
 
+/** Question en cours de saisie, partagée par la bulle et le panneau. */
+let unsentInput = "";
+
 function Conversation({
   messages,
   status,
@@ -256,7 +259,13 @@ function Conversation({
   onRetry: () => void;
   active: boolean;
 }) {
-  const [input, setInput] = useState("");
+  // La saisie survit au passage du panneau latéral à la bulle (fenêtre
+  // rétrécie), qui remonte ce composant.
+  const [input, setInputState] = useState(() => unsentInput);
+  const setInput = (text: string) => {
+    unsentInput = text;
+    setInputState(text);
+  };
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Le focus suit l'onglet : la saisie dès qu'on arrive sur la conversation.

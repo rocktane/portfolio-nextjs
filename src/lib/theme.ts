@@ -22,22 +22,36 @@ export function applyTheme(preference: ThemePreference) {
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", dark ? "#0c2018" : "#f5f7f4");
 }
-export function saveThemePreference(preference: ThemePreference) {
-  sessionPreference = preference;
+/** Préférence à afficher : celle enregistrée, ou l'aperçu de la page Réglages. */
+let resolveTheme: () => ThemePreference = readThemePreference;
+export function setThemeResolver(resolver: () => ThemePreference) {
+  resolveTheme = resolver;
+}
+/**
+ * Faux si la préférence n'a pas pu être enregistrée. Elle reste alors
+ * appliquée pour la visite, sauf avec `strict` : rien ne change.
+ */
+export function saveThemePreference(
+  preference: ThemePreference,
+  { strict = false } = {},
+) {
   try {
     if (preference === "system") localStorage.removeItem(THEME_KEY);
     else localStorage.setItem(THEME_KEY, preference);
     storageWritable = true;
   } catch {
+    if (strict) return false;
     storageWritable = false;
   }
+  sessionPreference = preference;
   applyTheme(preference);
   window.dispatchEvent(new Event("atelier:theme"));
+  return storageWritable;
 }
 export function subscribeTheme(listener: () => void) {
   const system = matchMedia("(prefers-color-scheme: dark)");
   const sync = () => {
-    applyTheme(readThemePreference());
+    applyTheme(resolveTheme());
     listener();
   };
   const storage = (event: StorageEvent) => {

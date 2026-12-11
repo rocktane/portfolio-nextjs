@@ -1,4 +1,5 @@
 "use client";
+import { prefersReducedMotion } from "@/lib/settings";
 
 import {
   useCallback,
@@ -60,7 +61,7 @@ export function useFloatingDrag(
   }
 
   function coast(session: Drag) {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     const samples = session.samples;
     const first = samples[0],
       last = samples.at(-1);

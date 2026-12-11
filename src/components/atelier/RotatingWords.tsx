@@ -1,4 +1,5 @@
 "use client";
+import { prefersReducedMotion } from "@/lib/settings";
 
 import { Instrument_Serif } from "next/font/google";
 import { useEffect, useRef } from "react";
@@ -22,7 +23,7 @@ export default function RotatingWords({ words }: Props) {
   useEffect(() => {
     const pill = pillRef.current;
     if (!pill || words.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
 
     let index = 0;
     let timer = 0;

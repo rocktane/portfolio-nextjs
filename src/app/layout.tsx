@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { THEME_INIT } from "@/lib/theme";
 import { SIDEBAR_INIT } from "@/lib/sidebar";
+import { SETTINGS_INIT } from "@/lib/settings-schema";
 import Shell from "@/components/atelier/Shell";
 import "./fonts.css";
 import "./globals.css";
@@ -14,6 +15,8 @@ import "./workspaces.css";
 import "./mobile-navigation.css";
 import "./stats.css";
 import "./assistant.css";
+import "./accents.css";
+import "./settings.css";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -60,7 +63,7 @@ export default function RootLayout({
     <html lang="fr" suppressHydrationWarning>
       <head>
         <script
-          dangerouslySetInnerHTML={{ __html: THEME_INIT + SIDEBAR_INIT }}
+          dangerouslySetInnerHTML={{ __html: THEME_INIT + SIDEBAR_INIT + SETTINGS_INIT }}
         />
       </head>
       <body>

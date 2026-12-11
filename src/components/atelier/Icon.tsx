@@ -128,6 +128,50 @@ const paths = {
       <path d="M14 2H5v20h14V7ZM14 2v6h5M8 12h8M8 16h8" />
     </>
   ),
+  settings: (
+    <>
+      <path d="M12 3.5 14 5l2.4-.3 1 2.2 2.2 1-.3 2.4L20.5 12 19 14l.3 2.4-2.2 1-1 2.2L14 19l-2 1.5L10 19l-2.4.3-1-2.2-2.2-1L4.7 14 3.5 12 5 10l-.3-2.4 2.2-1 1-2.2L10 5Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  palette: (
+    <>
+      <path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.1-.9-1.5-.9-2.6 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3Z" />
+      <circle cx="7.5" cy="11" r="1" />
+      <circle cx="10" cy="7" r="1" />
+      <circle cx="15" cy="7.5" r="1" />
+    </>
+  ),
+  message: <path d="M4 5h16v11H9l-5 4Z" />,
+  eye: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z" />
+    </>
+  ),
+  database: (
+    <>
+      <ellipse cx="12" cy="5.5" rx="8" ry="2.5" />
+      <path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5" />
+    </>
+  ),
+  alert: <path d="M12 3 2 20h20ZM12 10v4M12 17h.01" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  refresh: (
+    <path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15m0 5v-5h5" />
+  ),
 } as const;
 export type IconName = keyof typeof paths;
 export default function Icon({

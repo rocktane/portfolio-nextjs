@@ -12,7 +12,10 @@ import { projects } from "@/data/projects";
 import { collectionNames, collectionPaths } from "@/lib/atelier";
 import { resetCollectionQuery } from "@/lib/collection-navigation";
 import { Button } from "@/components/ui/button";
-import AssistantWidget from "@/components/assistant/AssistantWidget";
+import AssistantWidget, {
+  AssistantDockToggle,
+} from "@/components/assistant/AssistantWidget";
+import SettingsSync from "./SettingsSync";
 import Brand from "./Brand";
 import CommandPalette from "./CommandPalette";
 import GuestIdentity from "./GuestIdentity";
@@ -46,6 +49,7 @@ const navigation: {
   { href: "/archives", label: "Archives", icon: "archive" },
   { href: "/statistiques", label: "Statistiques", icon: "chart" },
   { href: "/contact", label: "Contact", icon: "mail" },
+  { href: "/reglages", label: "Réglages", icon: "settings" },
 ];
 export default function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -124,6 +128,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   return (
     <WeatherProvider>
+      <SettingsSync />
       <div className="atelier-layout">
         <a className="skip-link" href="#main-content">
           Aller au contenu principal
@@ -246,6 +251,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                 Se connecter
                 <Icon name="arrow" />
               </Button>
+              <AssistantDockToggle />
             </div>
           </header>
           <main

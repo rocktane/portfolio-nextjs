@@ -38,7 +38,8 @@
 /* Variables shadcn/ui, dérivées des tokens du site : un seul jeu de valeurs
    par thème, les deux thèmes suivent via var(). */
 :root {
-  --radius: 0.625rem;
+  --radius-scale: 1;
+  --radius: calc(0.625rem * var(--radius-scale));
   --background: var(--paper);
   --foreground: var(--ink);
   --card-foreground: var(--ink);
@@ -171,7 +172,7 @@
   flex-shrink: 0;
   padding: 3px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: color-mix(in srgb, var(--paper) 85%, transparent);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
@@ -182,7 +183,7 @@
   top: var(--segmented-control-indicator-top);
   width: var(--segmented-control-indicator-width);
   height: var(--segmented-control-indicator-height);
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
   background: var(--selected);
   transition: left 180ms ease;
   pointer-events: none;
@@ -201,7 +202,7 @@
   min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
   background: transparent;
   color: var(--ink-secondary);
 }
@@ -357,7 +358,7 @@
     min-height: 44px;
     padding: 0 10px;
     border: 0;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--radius-scale));
     background: transparent;
     font-size: 13px;
     font-weight: 600;
