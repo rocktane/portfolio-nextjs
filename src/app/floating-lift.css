@@ -24,11 +24,13 @@
   height: 240%;
   rotate: var(--tilt, 0deg);
   pointer-events: none;
-  visibility: hidden;
+  /* Out of the layout at rest: it reaches past the tile, near the page edges. */
+  display: none;
 }
 :root[data-home-icons="stickers"] .floating-tool[data-peeling] .floating-sticker {
-  visibility: visible;
+  display: block;
 }
 :root[data-home-icons="stickers"] .floating-tool[data-peeling] .floating-tool-tile {
-  visibility: hidden;
+  /* Still the pointer target: the rotated tile reaches past the link. */
+  opacity: 0;
 }

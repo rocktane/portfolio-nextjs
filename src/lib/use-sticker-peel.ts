@@ -1,51 +1,107 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type PointerEvent,
+} from "react";
 import type { PeelArt, StickerPeel } from "@/lib/sticker-peel";
-import { prefersReducedMotion } from "@/lib/settings-schema";
+import { useSettings } from "@/lib/settings";
 
 /**
  * Turns a floating tile into a sticker: hovering peels the sticker where the
- * pointer is, the fold following it around, holding peels the sticker off from that corner. Three.js loads on
- * the first hover; at rest the regular DOM tile shows and nothing renders.
+ * pointer is, the fold following it around; holding peels it off from there,
+ * and dragging lifts it off whole. Three.js loads only in sticker mode; at
+ * rest the regular DOM tile shows and nothing renders.
  */
+
 // Stacking order of the stickers, last picked on top. It stays within
-// z-index 46–51, above the untouched ones (45) and under the overlays of the interface (55 and above).
+// z-index 46–51, above the untouched ones (45) and under the overlays of the
+// interface (55 and above).
 const stack: HTMLElement[] = [];
-function bringToTop(anchor: HTMLElement) {
-  const index = stack.indexOf(anchor);
-  if (index !== -1) stack.splice(index, 1);
-  stack.push(anchor);
+function restack() {
   stack.splice(0, Math.max(0, stack.length - 6));
   stack.forEach((element, order) => {
     element.style.zIndex = String(46 + order);
   });
 }
+function bringToTop(anchor: HTMLElement) {
+  unstack(anchor);
+  stack.push(anchor);
+  restack();
+}
+function unstack(anchor: HTMLElement) {
+  const index = stack.indexOf(anchor);
+  if (index === -1) return;
+  stack.splice(index, 1);
+  anchor.style.removeProperty("z-index");
+  restack();
+}
+
+const REDUCE = "(prefers-reduced-motion: reduce)";
+function subscribeReduce(listener: () => void) {
+  const media = matchMedia(REDUCE);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
+/** Sticker mode, unless motion is reduced (setting or system). */
+export function useStickerMode() {
+  const settings = useSettings();
+  const systemReduce = useSyncExternalStore(
+    subscribeReduce,
+    () => matchMedia(REDUCE).matches,
+    () => false,
+  );
+  return (
+    settings.homeIcons === "stickers" && !settings.reduceMotion && !systemReduce
+  );
+}
+
+type Point = { x: number; y: number };
 
 export function useStickerPeel(held: boolean, enabled: boolean) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const tile = useRef<HTMLSpanElement>(null);
   const peel = useRef<StickerPeel | null>(null);
   const loading = useRef<Promise<StickerPeel | null> | null>(null);
-  const disposed = useRef(false);
+  const failed = useRef(false);
+  // Latest gesture, kept while Three.js loads so a late engine follows it.
+  const pointer = useRef<Point | null>(null);
+  const holding = useRef(false);
+  const pressedAt = useRef<{ x: number; y: number } | null>(null);
+  holding.current = held;
 
   const ensure = useCallback(() => {
     if (peel.current) return Promise.resolve(peel.current);
     if (loading.current) return loading.current;
-    if (prefersReducedMotion()) return Promise.resolve(null);
-    loading.current = import("@/lib/sticker-peel").then(({ StickerPeel }) => {
-      const element = canvas.current;
-      const face = tile.current;
-      if (!element || !face || disposed.current) return null;
-      const anchor = element.closest("a");
-      peel.current = new StickerPeel(element, face.offsetWidth, (idle) => {
-        if (!anchor) return;
-        if (idle) delete anchor.dataset.peeling;
-        else anchor.dataset.peeling = "";
+    if (failed.current) return Promise.resolve(null);
+    const pending = import("@/lib/sticker-peel")
+      .then(({ StickerPeel }) => {
+        const element = canvas.current;
+        const face = tile.current;
+        // Turned off (or unmounted) while loading.
+        if (!element || !face || loading.current !== pending) return null;
+        const anchor = element.closest("a");
+        peel.current = new StickerPeel(element, face.offsetWidth, (idle) => {
+          if (!anchor) return;
+          if (idle) delete anchor.dataset.peeling;
+          else anchor.dataset.peeling = "";
+        });
+        return peel.current;
+      })
+      .catch(() => {
+        // No WebGL: the regular tile stays, for this visit.
+        failed.current = true;
+        return null;
+      })
+      .finally(() => {
+        if (loading.current === pending) loading.current = null;
       });
-      return peel.current;
-    });
-    return loading.current;
+    loading.current = pending;
+    return pending;
   }, []);
 
   /** Copies the live tile (colours, logo, theme) onto the sticker. */
@@ -87,7 +143,8 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
     const side = face.offsetWidth;
     const dx = event.clientX - (box.left + box.width / 2);
     const dy = event.clientY - (box.top + box.height / 2);
-    const tilt = (parseFloat(getComputedStyle(face).rotate) || 0) * (Math.PI / 180);
+    const tilt =
+      (parseFloat(getComputedStyle(face).rotate) || 0) * (Math.PI / 180);
     const x = dx * Math.cos(tilt) + dy * Math.sin(tilt);
     const y = -dx * Math.sin(tilt) + dy * Math.cos(tilt);
     const clamp = (value: number) => Math.max(-0.5, Math.min(0.5, value));
@@ -97,36 +154,63 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
   const enter = useCallback(
     (event: PointerEvent<HTMLElement>) => {
       if (!enabled) return;
-      const point = locate(event);
+      pointer.current = locate(event);
       void ensure().then((sticker) => {
-        if (!sticker || !point) return;
+        if (!sticker) return;
         capture(sticker);
-        sticker.hover(point.x, point.y);
+        // Follow where the pointer is now, if it is still over the sticker.
+        if (pointer.current) sticker.hover(pointer.current.x, pointer.current.y);
       });
     },
     [capture, enabled, ensure, locate],
   );
 
+  const down = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      if (enabled) pressedAt.current = { x: event.clientX, y: event.clientY };
+    },
+    [enabled],
+  );
+
   const move = useCallback(
     (event: PointerEvent<HTMLElement>) => {
-      if (!enabled || !peel.current) return;
+      if (!enabled) return;
       const point = locate(event);
-      if (point) peel.current.hover(point.x, point.y);
+      pointer.current = point;
+      const sticker = peel.current;
+      if (!sticker || !point) return;
+      sticker.hover(point.x, point.y);
+      // Same threshold as the drag: moving it lifts it off whole at once.
+      const start = pressedAt.current;
+      if (
+        holding.current &&
+        start &&
+        Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 5
+      )
+        sticker.detach();
     },
     [enabled, locate],
   );
 
-  const leave = useCallback(() => peel.current?.leave(), []);
+  const leave = useCallback(() => {
+    pointer.current = null;
+    peel.current?.leave();
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
+    const anchor = canvas.current?.closest("a");
     // A sticker picked up is stuck back on top of the others.
+    if (held && anchor) bringToTop(anchor);
     if (held) {
-      const anchor = canvas.current?.closest("a");
-      if (anchor) bringToTop(anchor);
+      void ensure().then((sticker) => {
+        // Released before Three.js was ready: nothing to peel.
+        if (holding.current) sticker?.press();
+      });
+    } else {
+      pressedAt.current = null;
+      peel.current?.release();
     }
-    if (held) void ensure().then((sticker) => sticker?.press());
-    else peel.current?.release();
   }, [held, enabled, ensure]);
 
   // Fetch Three.js while the page is idle so the first hover answers at once.
@@ -141,18 +225,21 @@ export function useStickerPeel(held: boolean, enabled: boolean) {
     return () => clearTimeout(id);
   }, [enabled]);
 
-  // Back to floating icons (or unmounted): the sticker engine goes away.
+  // Back to floating icons (or unmounted): the sticker engine goes away, and
+  // the tile leaves the stickers' stacking order.
   useEffect(() => {
-    disposed.current = false;
+    if (!enabled) return;
     const anchor = tile.current?.closest("a");
     return () => {
-      disposed.current = true;
       peel.current?.dispose();
       peel.current = null;
       loading.current = null;
-      if (anchor) delete anchor.dataset.peeling;
+      if (anchor) {
+        delete anchor.dataset.peeling;
+        unstack(anchor);
+      }
     };
   }, [enabled]);
 
-  return { canvas, tile, enter, move, leave };
+  return { canvas, tile, enter, down, move, leave };
 }

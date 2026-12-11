@@ -336,6 +336,17 @@ export class StickerPeel {
     this.wake();
   }
 
+  /** Dragged away: the sticker comes off whole at once, staged peel or not. */
+  detach() {
+    if (!this.held || this.lift.target > 0) return;
+    this.clearTimers();
+    this.peel.target = 0.16;
+    this.radius.target = 0.12;
+    this.arc.target = Math.PI * 0.3;
+    this.lift.target = 0.42;
+    this.wake();
+  }
+
   /** Lays the sticker back down flat and presses it onto the page. */
   release() {
     if (!this.held) return;

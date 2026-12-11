@@ -4,8 +4,7 @@ import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { subscribeSidebar } from "@/lib/sidebar";
 import { useFloatingDrag, type FloatPosition } from "@/lib/use-floating-drag";
-import { useSettings } from "@/lib/settings";
-import { useStickerPeel } from "@/lib/use-sticker-peel";
+import { useStickerMode, useStickerPeel } from "@/lib/use-sticker-peel";
 
 const tools = [
   {
@@ -36,8 +35,13 @@ const tools = [
 function constrain(position: FloatPosition): FloatPosition {
   const margin = 28;
   const width = document.documentElement.clientWidth;
+  // The page itself, without the tools: a lifted sticker's canvas reaches past
+  // its tile and must not push the bound further at each move.
+  const layout = document.querySelector<HTMLElement>(".atelier-layout");
   const height = Math.max(
-    document.documentElement.scrollHeight,
+    layout
+      ? layout.getBoundingClientRect().bottom + window.scrollY
+      : document.documentElement.scrollHeight,
     window.innerHeight,
   );
   return {
@@ -52,11 +56,12 @@ function FloatingTool({ tool }: { tool: (typeof tools)[number] }) {
   const { link, position, held, place, read, cancel, handlers } =
     useFloatingDrag(constrain);
 
-  const stickers = useSettings().homeIcons === "stickers";
+  const stickers = useStickerMode();
   const {
     canvas,
     tile: face,
     enter: peelEnter,
+    down: peelDown,
     move: peelMove,
     leave: peelLeave,
   } = useStickerPeel(held, stickers);
@@ -135,6 +140,10 @@ function FloatingTool({ tool }: { tool: (typeof tools)[number] }) {
             }
             {...handlers}
             onPointerEnter={peelEnter}
+            onPointerDown={(event) => {
+              peelDown(event);
+              handlers.onPointerDown(event);
+            }}
             onPointerMove={(event) => {
               peelMove(event);
               handlers.onPointerMove(event);
