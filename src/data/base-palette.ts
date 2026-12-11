@@ -2,7 +2,7 @@
 import type { BasePalette } from "@/lib/accent-palette";
 
 export const BASE_PALETTE: BasePalette = {
-  light: {
+  "light": {
     "--paper": "#f5f7f4",
     "--surface": "#e5eee7",
     "--ink": "#193e32",
@@ -46,9 +46,9 @@ export const BASE_PALETTE: BasePalette = {
     "--sidebar-glass": "rgb(229 238 231 / 42%)",
     "--danger": "#bc3030",
     "--assistant-hdr": "#245b46",
-    "--assistant-hdr-ink": "#f3faf5",
+    "--assistant-hdr-ink": "#f3faf5"
   },
-  dark: {
+  "dark": {
     "--paper": "#0c2018",
     "--surface": "#19392b",
     "--ink": "#e5f0e8",
@@ -91,8 +91,8 @@ export const BASE_PALETTE: BasePalette = {
     "--sidebar-glass": "rgb(19 48 34 / 62%)",
     "--danger": "#f49c93",
     "--assistant-hdr": "#1d4a37",
-    "--assistant-hdr-ink": "#e5f0e8",
-  },
+    "--assistant-hdr-ink": "#e5f0e8"
+  }
 };
 
 /** Change avec la palette : invalide les couleurs personnalisées en cache. */
@@ -100,9 +100,9 @@ export const BASE_PALETTE_VERSION = "7af7c59e";
 
 /** Couleur des boutons de chaque accent prédéfini, en thème clair. */
 export const ACCENT_SWATCHES = {
-  foret: "#245b46",
-  ocean: "#2a5374",
-  prune: "#604367",
-  terracotta: "#72402d",
-  ardoise: "#4b5056",
+  "foret": "#245b46",
+  "ocean": "#2a5374",
+  "prune": "#604367",
+  "terracotta": "#72402d",
+  "ardoise": "#4b5056"
 } as const;

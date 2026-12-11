@@ -76,7 +76,8 @@ export default function ColorPicker({
       v: clamp(1 - (event.clientY - rect.top) / rect.height),
     });
   }
-  function nudge(event: KeyboardEvent<HTMLDivElement>) {
+  /** Flèches : gauche/droite pour la saturation, haut/bas pour la luminosité. */
+  function nudge(event: KeyboardEvent<HTMLInputElement>) {
     const step = event.shiftKey ? 0.1 : 0.01;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -104,17 +105,11 @@ export default function ColorPicker({
         } as CSSProperties
       }
     >
+      {/* Le carré se manipule à la souris ou au doigt ; au clavier et pour
+          les technologies d'assistance, deux réglettes indépendantes. */}
       <div
         ref={area}
         className="color-picker-area"
-        role="slider"
-        tabIndex={0}
-        aria-label={`${label} : saturation et luminosité`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(shown.s * 100)}
-        aria-valuetext={`Saturation ${percent(shown.s)}, luminosité ${percent(shown.v)}`}
-        onKeyDown={nudge}
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           pick(event);
@@ -126,7 +121,33 @@ export default function ColorPicker({
       >
         <span
           className="color-picker-thumb"
-          style={{ left: percent(shown.s), top: percent(1 - shown.v) }}
+          style={{ left: `${shown.s * 100}%`, top: `${(1 - shown.v) * 100}%` }}
+        />
+        <input
+          type="range"
+          className="sr-only"
+          aria-label={`${label} : saturation`}
+          min={0}
+          max={100}
+          value={Math.round(shown.s * 100)}
+          aria-valuetext={percent(shown.s)}
+          onKeyDown={nudge}
+          onChange={(event) =>
+            commit({ ...shown, s: Number(event.currentTarget.value) / 100 })
+          }
+        />
+        <input
+          type="range"
+          className="sr-only"
+          aria-label={`${label} : luminosité`}
+          min={0}
+          max={100}
+          value={Math.round(shown.v * 100)}
+          aria-valuetext={percent(shown.v)}
+          onKeyDown={nudge}
+          onChange={(event) =>
+            commit({ ...shown, v: Number(event.currentTarget.value) / 100 })
+          }
         />
       </div>
       <input

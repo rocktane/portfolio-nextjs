@@ -50,6 +50,7 @@ import {
 import ColorPicker from "./ColorPicker";
 import Icon, { type IconName } from "./Icon";
 import WorkspaceDialog from "./WorkspaceDialog";
+import { setNavigationGuard } from "@/lib/navigation-guard";
 
 const tabs = [
   { id: "apparence", label: "Apparence", icon: "palette" },
@@ -444,7 +445,7 @@ export default function SettingsPanel() {
     notify(
       saveDraft()
         ? "Réglages enregistrés dans ce navigateur"
-        : "Appliqués pour cette visite (stockage indisponible)",
+        : "Enregistrement impossible : appliqués pour cette visite seulement",
     );
   }
 
@@ -690,7 +691,7 @@ export default function SettingsPanel() {
           <>
             <Group
               title="Affichage"
-              description="L’assistant IA répond aux questions sur Yohan. Sur téléphone, il reste une bulle qui s’ouvre en plein écran."
+              description="L’assistant IA répond aux questions sur Yohan. Sur les écrans étroits, il reste une bulle (plein écran sur téléphone)."
             >
               <Field id="setting-assistant-layout" title="Mode d’affichage">
                 <Choice
@@ -989,7 +990,13 @@ export default function SettingsPanel() {
 
       <LeaveGuard
         dirty={dirty}
-        onSaved={() => notify("Réglages enregistrés")}
+        onSaved={(saved) =>
+          notify(
+            saved
+              ? "Réglages enregistrés"
+              : "Enregistrement impossible : stockage du navigateur indisponible",
+          )
+        }
       />
       {confirm && (
         <ConfirmDialog
@@ -1017,7 +1024,7 @@ function LeaveGuard({
   onSaved,
 }: {
   dirty: boolean;
-  onSaved: () => void;
+  onSaved: (saved: boolean) => void;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState<string | null>(null);
@@ -1028,6 +1035,15 @@ function LeaveGuard({
     if (!dirty) {
       if (guarded.current) {
         guarded.current = false;
+        // Sauter l'entrée en double ramènerait son ancre : l'onglet ouvert
+        // entre-temps est gardé.
+        const hash = location.hash;
+        const restore = () => {
+          if (location.hash === hash) return;
+          history.replaceState(history.state, "", hash || location.pathname);
+          window.dispatchEvent(new Event(TAB_EVENT));
+        };
+        window.addEventListener("popstate", restore, { once: true });
         history.back();
       }
       return;
@@ -1042,6 +1058,8 @@ function LeaveGuard({
       setPending("back");
     };
     const onUnload = (event: BeforeUnloadEvent) => {
+      // Brouillon oublié entre-temps (Tout effacer) : rien à confirmer.
+      if (!hasDraft()) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -1073,7 +1091,14 @@ function LeaveGuard({
     window.addEventListener("popstate", onPop);
     window.addEventListener("beforeunload", onUnload);
     document.addEventListener("click", onClick, true);
+    const releaseGuard = setNavigationGuard((href) => {
+      const url = new URL(href, location.href);
+      if (!hasDraft() || url.pathname === location.pathname) return false;
+      setPending(href);
+      return true;
+    });
     return () => {
+      releaseGuard();
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("click", onClick, true);
@@ -1091,12 +1116,15 @@ function LeaveGuard({
   if (!pending) return null;
   function leave(saveFirst: boolean) {
     const target = pending;
-    guarded.current = false;
-    if (saveFirst) {
-      saveDraft();
-      onSaved();
-    } else discardDraft();
     setPending(null);
+    if (saveFirst) {
+      const saved = saveDraft();
+      onSaved(saved);
+      // Rien n'est perdu : on reste sur la page, réglages appliqués.
+      if (!saved) return;
+    }
+    guarded.current = false;
+    if (!saveFirst) discardDraft();
     // L'entrée en double est remplacée (lien) ou sautée (Retour).
     if (target === "back") history.go(-2);
     else if (target) router.replace(target);

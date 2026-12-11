@@ -461,12 +461,16 @@
   line-height: 1.5;
 }
 .assistant-bubble[data-role="user"] [data-slot="bubble-content"] {
-  border-radius: calc(14px * var(--radius-scale)) calc(14px * var(--radius-scale)) calc(4px * var(--radius-scale)) calc(14px * var(--radius-scale));
+  border-radius: calc(14px * var(--radius-scale))
+    calc(14px * var(--radius-scale)) calc(4px * var(--radius-scale))
+    calc(14px * var(--radius-scale));
 }
 .assistant-bubble[data-role="assistant"] [data-slot="bubble-content"] {
   background: var(--surface);
   border-color: var(--border);
-  border-radius: calc(14px * var(--radius-scale)) calc(14px * var(--radius-scale)) calc(14px * var(--radius-scale)) calc(4px * var(--radius-scale));
+  border-radius: calc(14px * var(--radius-scale))
+    calc(14px * var(--radius-scale)) calc(14px * var(--radius-scale))
+    calc(4px * var(--radius-scale));
 }
 .assistant-bubble p,
 .assistant-bubble ul {
@@ -504,7 +508,9 @@
   padding: 12px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: calc(14px * var(--radius-scale)) calc(14px * var(--radius-scale)) calc(14px * var(--radius-scale)) calc(4px * var(--radius-scale));
+  border-radius: calc(14px * var(--radius-scale))
+    calc(14px * var(--radius-scale)) calc(14px * var(--radius-scale))
+    calc(4px * var(--radius-scale));
 }
 .assistant-typing span[aria-hidden] {
   width: 6px;
@@ -654,7 +660,19 @@
   width: 18px;
   height: 18px;
 }
-@media (min-width: 761px) {
+/* Avant l'hydratation, SETTINGS_INIT a déjà posé data-assistant : la bulle
+   rendue par le serveur ne doit pas apparaître si l'assistant est masqué, ni
+   là où il s'affiche en panneau. */
+:root[data-assistant="hidden"] .assistant-launcher {
+  display: none;
+}
+@media (min-width: 1100px) {
+  :root[data-assistant="panneau"] .assistant-launcher {
+    display: none;
+  }
+}
+/* Même seuil que DOCK_MEDIA (AssistantWidget.tsx). */
+@media (min-width: 1100px) {
   .atelier-layout {
     transition:
       grid-template-columns var(--sidebar-fold),

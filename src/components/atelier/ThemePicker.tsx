@@ -1,11 +1,15 @@
 "use client";
-import { effectiveSettings, prefersReducedMotion } from "@/lib/settings";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  effectiveSettings,
+  effectiveTheme,
+  prefersReducedMotion,
+  useEffectiveTheme,
+} from "@/lib/settings";
+import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
   applyTheme,
-  readThemePreference,
   saveThemePreference,
   subscribeTheme,
   type ThemePreference,
@@ -22,18 +26,17 @@ const options: { value: ThemePreference; label: string; icon: IconName }[] = [
   { value: "system", label: "Système", icon: "monitor" },
   { value: "dark", label: "Sombre", icon: "moon" },
 ];
-const serverPreference = (): ThemePreference => "system";
 export default function ThemePicker() {
-  const preference = useSyncExternalStore(
-    subscribeTheme,
-    readThemePreference,
-    serverPreference,
-  );
+  // Le thème en vigueur, aperçu de la page Réglages compris ; un choix ici
+  // reste enregistré directement et remplace cet aperçu.
+  const preference = useEffectiveTheme();
+  // Suit le mode du système et les autres onglets.
+  useEffect(() => subscribeTheme(() => {}), []);
   const transition = useRef<ViewTransition | null>(null);
   const generation = useRef(0);
   const pathname = usePathname();
   useEffect(() => {
-    applyTheme(readThemePreference());
+    applyTheme(effectiveTheme());
   }, [pathname]);
   function choose(next: ThemePreference, origin: HTMLElement) {
     const version = ++generation.current;
@@ -90,7 +93,7 @@ export default function ThemePicker() {
         );
       })
       .catch(() => {
-        applyTheme(readThemePreference());
+        applyTheme(effectiveTheme());
       });
     void view.finished
       .catch(() => {})

@@ -35,7 +35,7 @@ const MAX_CHROMA_FACTOR = 1.8;
  * Paires vérifiées : [texte, fond, ratio minimal, jeton à corriger].
  * Le jeton corrigé s'éloigne de l'autre en luminosité jusqu'au seuil.
  */
-const PAIRS: [string, string, number, "fg" | "bg"][] = [
+export const PAIRS: [string, string, number, "fg" | "bg"][] = [
   ["--ink", "--paper", 7, "fg"],
   ["--ink-secondary", "--paper", 4.5, "fg"],
   ["--ink-secondary", "--card", 4.5, "fg"],
@@ -43,6 +43,7 @@ const PAIRS: [string, string, number, "fg" | "bg"][] = [
   ["--link-strong", "--paper", 4.5, "fg"],
   ["--tag-ink", "--card", 4.5, "fg"],
   ["--subtle-ink", "--paper", 4.5, "fg"],
+  ["--soft-ink", "--card", 4.5, "fg"],
   ["--muted-chip-ink", "--muted-chip", 4.5, "fg"],
   ["--selection-ink", "--selection", 4.5, "fg"],
   ["--on-action", "--action", 4.5, "bg"],

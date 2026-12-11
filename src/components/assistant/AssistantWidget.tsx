@@ -18,7 +18,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { useSidebar } from "@/components/atelier/SidebarToggle";
 import { useSettings } from "@/lib/settings";
 import type { AssistantView } from "./AssistantChat";
 
@@ -56,15 +55,28 @@ function useAssistantOpen() {
 
 /** Le panneau latéral ne s'affiche que sur ordinateur ; sur mobile, la bulle
  *  et son panneau plein écran restent la seule présentation. */
+/** Largeur à partir de laquelle la page, la sidebar et le panneau tiennent
+ * côte à côte ; en dessous, l'assistant reste une bulle. Même seuil que
+ * assistant.css. */
+const DOCK_MEDIA = "(min-width: 1100px)";
+function subscribeDockMedia(listener: () => void) {
+  const media = matchMedia(DOCK_MEDIA);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
 function useDocked() {
   const settings = useSettings();
-  const { desktop } = useSidebar();
+  const wide = useSyncExternalStore(
+    subscribeDockMedia,
+    () => matchMedia(DOCK_MEDIA).matches,
+    () => false,
+  );
   return {
     hidden: settings.assistantHidden,
     docked:
       !settings.assistantHidden &&
       settings.assistantLayout === "panneau" &&
-      desktop,
+      wide,
   };
 }
 

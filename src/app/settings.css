@@ -80,6 +80,26 @@
   color: var(--guest-avatar-ink, var(--avatar-ink));
 }
 
+/* --- Sidebar ancrée ------------------------------------------------------ */
+/* La carte de fond (::before, qui glisse au repli) devient un panneau plein,
+   collé au bord et séparé par un trait. */
+@media (min-width: 761px) {
+  :root[data-sidebar-style="ancree"] .atelier-sidebar::before {
+    inset: 0;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (max-height: 600px) and (min-width: 761px) {
+  :root[data-sidebar-style="ancree"] .atelier-sidebar::before {
+    inset: 0 auto 0 0;
+    height: 100dvh;
+  }
+}
+
 /* --- Page Réglages ------------------------------------------------------- */
 /* Onglets soulignés, puis des sections en deux colonnes : titre et
    explication à gauche, réglages à droite. */
@@ -640,7 +660,7 @@
   cursor: crosshair;
   touch-action: none;
 }
-.color-picker-area:focus-visible {
+.color-picker-area:has(input:focus-visible) {
   outline: 2px solid var(--forest);
   outline-offset: 3px;
 }

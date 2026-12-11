@@ -8,8 +8,13 @@ import {
   SETTINGS_INIT,
   type Settings,
 } from "@/lib/settings";
-import { contrastRatio, parseColor, readableInk } from "@/lib/accent-palette";
-import { BASE_PALETTE_VERSION } from "@/data/base-palette";
+import {
+  contrastRatio,
+  PAIRS,
+  parseColor,
+  readableInk,
+} from "@/lib/accent-palette";
+import { BASE_PALETTE, BASE_PALETTE_VERSION } from "@/data/base-palette";
 
 /** Exécute SETTINGS_INIT sur un faux document et renvoie ce qu'il a posé. */
 function runInit(cached: string | null) {
@@ -114,6 +119,37 @@ describe("couleur libre", () => {
       for (const pair of report[theme])
         expect(pair.ratio).toBeGreaterThanOrEqual(4.5);
   });
+
+  // Toutes les paires corrigées, pas seulement celles du rapport : la
+  // feuille générée est lue telle que le navigateur l'applique.
+  test.each([...colors, "#40c080"])(
+    "%s : toutes les paires texte/fond atteignent leur seuil",
+    (hex) => {
+      const blocks = customAccent(hex).css.split("}");
+      for (const theme of ["light", "dark"] as const) {
+        const block = blocks.find(
+          (b) =>
+            b.includes(`[data-theme="${theme}"]`) &&
+            !b.includes("data-contrast"),
+        )!;
+        const tokens = Object.fromEntries(
+          [...block.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [
+            m[1],
+            m[2],
+          ]),
+        );
+        const value = (token: string) =>
+          tokens[token] ?? BASE_PALETTE[theme][token];
+        for (const [fg, bg, min] of PAIRS) {
+          const ratio = contrastRatio(
+            parseColor(value(fg)).rgb,
+            parseColor(value(bg)).rgb,
+          );
+          expect(ratio, `${theme} ${fg} / ${bg}`).toBeGreaterThanOrEqual(min);
+        }
+      }
+    },
+  );
 
   test.each(colors)("les initiales de l'avatar %s sont lisibles", (hex) => {
     const ink = readableInk(hex);

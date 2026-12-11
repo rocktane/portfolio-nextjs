@@ -4,6 +4,7 @@ import {
   applyTheme,
   readThemePreference,
   saveThemePreference,
+  setThemeResolver,
   type ThemePreference,
 } from "./theme";
 import {
@@ -43,29 +44,56 @@ export const settingsStore = createLocalStore<Settings>(
  * le localStorage qu'à l'enregistrement. Sans brouillon, le site suit les
  * réglages enregistrés.
  */
-export type SettingsDraft = { settings: Settings; theme: ThemePreference };
+export type SettingsDraft = {
+  /** Seulement les réglages modifiés : le reste suit ceux enregistrés, même
+   * s'ils changent entre-temps (autre onglet). */
+  changes: Partial<Settings>;
+  theme?: ThemePreference;
+};
 let draft: SettingsDraft | null = null;
 const draftListeners = new Set<() => void>();
+let merged: {
+  saved: Settings;
+  changes: Partial<Settings>;
+  value: Settings;
+} | null = null;
 
-function sameAsSaved(next: SettingsDraft) {
-  return (
-    next.theme === readThemePreference() &&
-    JSON.stringify(next.settings) === JSON.stringify(settingsStore.get())
-  );
+/** Retire du brouillon ce qui ne diffère plus des réglages enregistrés. */
+function prune(next: SettingsDraft): SettingsDraft | null {
+  const saved = settingsStore.get();
+  const changes: Partial<Settings> = {};
+  for (const key of Object.keys(next.changes) as (keyof Settings)[])
+    if (next.changes[key] !== saved[key])
+      (changes as Record<string, unknown>)[key] = next.changes[key];
+  const theme =
+    next.theme !== undefined && next.theme !== readThemePreference()
+      ? next.theme
+      : undefined;
+  return Object.keys(changes).length || theme ? { changes, theme } : null;
 }
 function setDraft(next: SettingsDraft | null) {
-  draft = next && !sameAsSaved(next) ? next : null;
+  draft = next && prune(next);
   applyTheme(effectiveTheme());
   draftListeners.forEach((listener) => listener());
 }
 
 /** Réglages en vigueur sur le site : le brouillon, sinon ceux enregistrés. */
 export function effectiveSettings(): Settings {
-  return draft?.settings ?? settingsStore.get();
+  const saved = settingsStore.get();
+  if (!draft) return saved;
+  if (merged?.saved !== saved || merged.changes !== draft.changes)
+    merged = {
+      saved,
+      changes: draft.changes,
+      value: { ...saved, ...draft.changes },
+    };
+  return merged.value;
 }
 export function effectiveTheme(): ThemePreference {
   return draft?.theme ?? readThemePreference();
 }
+// Le thème suit le brouillon, y compris quand le système change de mode.
+setThemeResolver(effectiveTheme);
 export function hasDraft() {
   return draft !== null;
 }
@@ -109,17 +137,14 @@ export const useHasDraft = () =>
 
 /** Modifie le brouillon : appliqué au site, pas encore enregistré. */
 export function editSettings(patch: Partial<Settings>) {
-  setDraft({
-    settings: { ...effectiveSettings(), ...patch },
-    theme: effectiveTheme(),
-  });
+  setDraft({ changes: { ...draft?.changes, ...patch }, theme: draft?.theme });
 }
 export function editTheme(theme: ThemePreference) {
-  setDraft({ settings: effectiveSettings(), theme });
+  setDraft({ changes: draft?.changes ?? {}, theme });
 }
 /** Remet tout aux valeurs par défaut, dans le brouillon. */
 export function draftDefaults() {
-  setDraft({ settings: defaultSettings, theme: "system" });
+  setDraft({ changes: { ...defaultSettings }, theme: "system" });
 }
 export function isDefault() {
   return (
@@ -127,23 +152,29 @@ export function isDefault() {
     JSON.stringify(effectiveSettings()) === JSON.stringify(defaultSettings)
   );
 }
-/** Écrit le brouillon dans le localStorage. Faux si le stockage est refusé. */
+/**
+ * Écrit le brouillon dans le localStorage, par-dessus les réglages enregistrés
+ * les plus récents. Faux si une écriture est refusée : les réglages restent
+ * appliqués pour cette visite.
+ */
 export function saveDraft() {
   const saving = draft;
   if (!saving) return true;
   draft = null;
-  const persisted = settingsStore.set(saving.settings);
-  if (saving.theme !== readThemePreference()) saveThemePreference(saving.theme);
+  const settingsSaved = Object.keys(saving.changes).length
+    ? settingsStore.set({ ...settingsStore.get(), ...saving.changes })
+    : true;
+  const themeSaved = saving.theme ? saveThemePreference(saving.theme) : true;
   setDraft(null);
-  return persisted;
+  return settingsSaved && themeSaved;
 }
 /** Oublie le brouillon : le site revient aux réglages enregistrés. */
 export function discardDraft() {
   setDraft(null);
 }
-/** Le thème changé ailleurs (en-tête, autre onglet) l'emporte sur le brouillon. */
+/** Le thème choisi ailleurs (en-tête, autre onglet) l'emporte sur le brouillon. */
 export function syncDraftTheme() {
-  if (draft) setDraft({ ...draft, theme: readThemePreference() });
+  if (draft?.theme) setDraft({ ...draft, theme: undefined });
 }
 
 let lastAccent: { hex: string; result: AccentResult } | null = null;
@@ -190,7 +221,7 @@ export function computeApplied(s: Settings): AppliedSettings {
  * en cache pour le prochain chargement, jamais un brouillon.
  */
 export function applyEffective() {
-  if (draft) replayApplied(computeApplied(draft.settings));
+  if (draft) replayApplied(computeApplied(effectiveSettings()));
   else applySettings(settingsStore.get());
 }
 

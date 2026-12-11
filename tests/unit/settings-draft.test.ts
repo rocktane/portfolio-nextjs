@@ -127,4 +127,30 @@ describe("brouillon des réglages", () => {
     expect(effectiveTheme()).toBe("light");
     expect(effectiveSettings().accent).toBe("prune");
   });
+
+  test("enregistrer garde ce qu'un autre onglet a enregistré entre-temps", () => {
+    editSettings({ accent: "prune" });
+    // Un autre onglet enregistre l'unité pendant que ce brouillon est ouvert.
+    settingsStore.set({
+      ...settingsStore.get(),
+      temperatureUnit: "fahrenheit",
+    });
+    expect(effectiveSettings().temperatureUnit).toBe("fahrenheit");
+    saveDraft();
+    expect(settingsStore.get().accent).toBe("prune");
+    expect(settingsStore.get().temperatureUnit).toBe("fahrenheit");
+  });
+
+  test("un échec d'écriture est signalé", () => {
+    editSettings({ accent: "ocean" });
+    const setItem = globalThis.localStorage.setItem;
+    globalThis.localStorage.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    try {
+      expect(saveDraft()).toBe(false);
+    } finally {
+      globalThis.localStorage.setItem = setItem;
+    }
+  });
 });

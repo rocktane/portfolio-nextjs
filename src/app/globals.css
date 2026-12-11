@@ -2707,6 +2707,7 @@ button.marseille-weather:focus-visible {
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -2734,9 +2735,9 @@ button.marseille-weather:focus-visible {
 /* Les popups UI SDK portent l'attribut popover, dont le style navigateur
    impose color: CanvasText ; garder la couleur héritée comme avant. */
 :where(
-  [data-slot="popover-content"],
-  [data-slot="menu-content"],
-  [data-slot="tooltip-content"]
-) {
+    [data-slot="popover-content"],
+    [data-slot="menu-content"],
+    [data-slot="tooltip-content"]
+  ) {
   color: inherit;
 }
