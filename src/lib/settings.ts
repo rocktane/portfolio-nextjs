@@ -206,6 +206,7 @@ export function computeApplied(s: Settings): AppliedSettings {
       // chargement d'un visiteur qui n'a rien réglé (pas de recalcul de style).
       "data-accent": s.accent === "foret" && !s.highContrast ? null : s.accent,
       "data-sidebar-style": s.sidebarStyle === "ancree" ? "ancree" : null,
+      "data-home-icons": s.homeIcons === "stickers" ? "stickers" : null,
       "data-motion": s.reduceMotion ? "reduce" : null,
       "data-contrast": s.highContrast ? "high" : null,
       "data-links": s.underlineLinks ? "underline" : null,

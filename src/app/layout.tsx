@@ -7,6 +7,7 @@ import { SETTINGS_INIT } from "@/lib/settings-schema";
 import Shell from "@/components/atelier/Shell";
 import "./fonts.css";
 import "./globals.css";
+import "./floating-lift.css";
 import "./floating-sidebar.css";
 import "./themes.css";
 import "./sidebar.css";
