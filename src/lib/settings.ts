@@ -162,13 +162,19 @@ export function computeApplied(s: Settings): AppliedSettings {
   return {
     version: BASE_PALETTE_VERSION,
     attrs: {
-      "data-accent": s.accent,
+      // Valeurs par défaut sans attribut : rien ne change sur <html> au
+      // chargement d'un visiteur qui n'a rien réglé (pas de recalcul de style).
+      "data-accent": s.accent === "foret" && !s.highContrast ? null : s.accent,
       "data-sidebar-style": s.sidebarStyle === "ancree" ? "ancree" : null,
       "data-motion": s.reduceMotion ? "reduce" : null,
       "data-contrast": s.highContrast ? "high" : null,
       "data-links": s.underlineLinks ? "underline" : null,
       "data-avatar": s.avatar === "abricot" || customAvatar ? null : s.avatar,
-      "data-assistant": s.assistantHidden ? "hidden" : s.assistantLayout,
+      "data-assistant": s.assistantHidden
+        ? "hidden"
+        : s.assistantLayout === "bulle"
+          ? null
+          : s.assistantLayout,
     },
     vars: {
       "--radius-scale": s.radiusScale === 1 ? null : String(s.radiusScale),
@@ -188,12 +194,43 @@ export function applyEffective() {
   else applySettings(settingsStore.get());
 }
 
+/**
+ * Au chargement : SETTINGS_INIT a déjà rejoué le cache. S'il correspond aux
+ * réglages enregistrés et à la palette actuelle, il n'y a rien à recalculer
+ * (la palette d'un accent libre coûte quelques dizaines de millisecondes).
+ */
+export function applyOnLoad() {
+  const saved = settingsStore.get();
+  try {
+    const cached = JSON.parse(
+      localStorage.getItem(APPLIED_KEY) ?? "null",
+    ) as AppliedSettings | null;
+    if (
+      !draft &&
+      cached?.version === BASE_PALETTE_VERSION &&
+      cached.source === JSON.stringify(saved)
+    )
+      return;
+  } catch {
+    /* Cache illisible : on recalcule. */
+  }
+  applyEffective();
+}
+
 /** Applique les réglages et met leur rendu en cache pour le prochain chargement. */
 export function applySettings(s: Settings) {
   const applied = computeApplied(s);
   replayApplied(applied);
   try {
-    localStorage.setItem(APPLIED_KEY, JSON.stringify(applied));
+    // Réglages par défaut : rien à rejouer, et rien à laisser dans le
+    // navigateur d'un visiteur qui n'a jamais ouvert la page Réglages.
+    if (JSON.stringify(s) === JSON.stringify(defaultSettings))
+      localStorage.removeItem(APPLIED_KEY);
+    else
+      localStorage.setItem(
+        APPLIED_KEY,
+        JSON.stringify({ ...applied, source: JSON.stringify(s) }),
+      );
   } catch {
     /* Storage denied: the settings apply for this visit only. */
   }

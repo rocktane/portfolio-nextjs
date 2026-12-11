@@ -144,6 +144,8 @@ export type AppliedSettings = {
   attrs: Record<string, string | null>;
   vars: Record<string, string | null>;
   css: string;
+  /** Réglages dont ce rendu est issu, pour ne pas le recalculer au chargement. */
+  source?: string;
 };
 export const APPLIED_KEY = "atelier.settings.applied";
 export const ACCENT_STYLE_ID = "settings-accent";
@@ -160,6 +162,7 @@ export function replayApplied(applied: AppliedSettings) {
     else root.style.setProperty(name, value);
   }
   let style = document.getElementById(ACCENT_STYLE_ID);
+  if (!style && !applied.css) return;
   if (!style) {
     style = document.createElement("style");
     style.id = ACCENT_STYLE_ID;

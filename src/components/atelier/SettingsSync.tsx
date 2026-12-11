@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import {
   applyEffective,
+  applyOnLoad,
   settingsStore,
   subscribeDraft,
   syncDraftTheme,
@@ -16,7 +17,7 @@ import {
  */
 export default function SettingsSync() {
   useEffect(() => {
-    applyEffective();
+    applyOnLoad();
     const unsubscribeSaved = settingsStore.subscribe(applyEffective);
     const unsubscribeDraft = subscribeDraft(applyEffective);
     window.addEventListener("atelier:theme", syncDraftTheme);

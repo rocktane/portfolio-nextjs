@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import {
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -131,6 +132,7 @@ export default function AssistantWidget() {
   // L'onglet survit à la fermeture du panneau, comme la conversation.
   const [view, setView] = useState<AssistantView>("home");
   const dockOpen = docked && open;
+  const wasDocked = useRef(false);
 
   // Le contenu se décale pour laisser la place au panneau latéral.
   useEffect(() => {
@@ -138,7 +140,11 @@ export default function AssistantWidget() {
     if (dockOpen) root.dataset.assistantDock = "open";
     else delete root.dataset.assistantDock;
     // Les éléments placés en absolu (logos flottants) se recalent sur la
-    // nouvelle largeur une fois la transition terminée.
+    // nouvelle largeur une fois la transition terminée. Seulement quand la
+    // largeur change : un faux resize annule les glisser-déposer en cours.
+    const changed = wasDocked.current !== dockOpen;
+    wasDocked.current = dockOpen;
+    if (!changed) return () => void delete root.dataset.assistantDock;
     const timer = setTimeout(
       () => window.dispatchEvent(new Event("resize")),
       260,
