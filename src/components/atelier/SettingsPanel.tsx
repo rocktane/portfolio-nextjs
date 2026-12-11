@@ -445,7 +445,7 @@ export default function SettingsPanel() {
     notify(
       saveDraft()
         ? "Réglages enregistrés dans ce navigateur"
-        : "Enregistrement impossible : appliqués pour cette visite seulement",
+        : "Enregistrement incomplet : les modifications restantes sont toujours en brouillon",
     );
   }
 
@@ -994,7 +994,7 @@ export default function SettingsPanel() {
           notify(
             saved
               ? "Réglages enregistrés"
-              : "Enregistrement impossible : stockage du navigateur indisponible",
+              : "Enregistrement incomplet : les modifications restantes sont toujours en brouillon",
           )
         }
       />
