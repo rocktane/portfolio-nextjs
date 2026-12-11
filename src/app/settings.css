@@ -935,6 +935,16 @@
   animation: settings-toast 2.4s ease forwards;
   pointer-events: none;
 }
+/* Animations réduites : la règle globale ramène l'animation à 0,01 ms et
+   `forwards` garderait le message invisible ; le minuteur le retire. */
+:root[data-motion="reduce"] .settings-toast {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-toast {
+    animation: none;
+  }
+}
 .settings-page:has(.settings-savebar) .settings-toast {
   bottom: 96px;
 }
