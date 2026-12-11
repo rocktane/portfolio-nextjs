@@ -55,9 +55,23 @@ export function createLocalStore<T>(
     listeners.forEach((listener) => listener());
     return persisted;
   }
+  /** Forgets the stored value: the store falls back to `initial`. */
+  function reset() {
+    current = initial;
+    try {
+      localStorage.removeItem(key);
+      observed = null;
+    } catch {
+      /* Storage denied: the in-memory value is reset all the same. */
+    }
+    listeners.forEach((listener) => listener());
+  }
   return {
     useValue: () => useSyncExternalStore(subscribe, snapshot, () => initial),
+    get: snapshot,
+    subscribe,
     set,
+    reset,
     initial,
   };
 }

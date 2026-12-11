@@ -1,4 +1,5 @@
 "use client";
+import { prefersReducedMotion } from "@/lib/settings";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   applySidebar,
@@ -49,7 +50,7 @@ export function toggleSidebar() {
   saveSidebarCollapsed(next);
   // After folding: an open weather easter egg hides the toggle until then.
   if (refocus) document.getElementById("sidebar-toggle")?.focus();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (prefersReducedMotion()) return;
   // Scroll areas resize on every frame of the fold; keep their scrollbars quiet.
   const root = document.documentElement;
   root.dataset.sidebarAnimating = "";

@@ -1,4 +1,5 @@
 "use client";
+import { prefersReducedMotion } from "@/lib/settings";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import type { CatalogApp } from "@/types";
@@ -73,7 +74,7 @@ export default function AppModal({
       dialog.style.height = `${target}px`;
       if (
         initialized &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
+        !prefersReducedMotion()
       ) {
         animation = dialog.animate(
           { height: [`${previous}px`, `${target}px`] },

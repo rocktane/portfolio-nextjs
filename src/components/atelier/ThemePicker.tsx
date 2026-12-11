@@ -1,4 +1,5 @@
 "use client";
+import { effectiveSettings, prefersReducedMotion } from "@/lib/settings";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -43,10 +44,12 @@ export default function ThemePicker() {
         flushSync(() => saveThemePreference(next));
     };
     transition.current?.skipTransition();
-    // Same radial View Transition as Exo; no animation for reduced-motion users.
+    // Same radial View Transition as Exo; no animation for reduced-motion
+    // users or when the visitor turned it off in the settings.
     if (
       !document.startViewTransition ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !effectiveSettings().radialThemeTransition ||
+      prefersReducedMotion() ||
       !rect
     ) {
       apply();

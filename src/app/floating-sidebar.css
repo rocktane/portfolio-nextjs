@@ -1,36 +1,38 @@
-:root {
+/* Sidebar flottante, le style par défaut. Le réglage « Ancrée » (page
+   Réglages, data-sidebar-style="ancree") rend la sidebar d'origine, collée
+   au bord. */
+:where(:root:not([data-sidebar-style="ancree"])) {
   --workspace-top-inset: 8px;
 }
-/* Trial isolated here: remove this stylesheet import to restore the flush sidebar. */
-.atelier-layout {
+:where(:root:not([data-sidebar-style="ancree"])) .atelier-layout {
   padding: 8px 8px 0;
   gap: 8px;
 }
-.atelier-sidebar {
+:where(:root:not([data-sidebar-style="ancree"])) .atelier-sidebar {
   top: 8px;
   height: calc(100dvh - 16px);
   padding-bottom: 8px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--radius-scale));
   background: color-mix(in srgb, var(--surface) 55%, transparent);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
-.workspace-shell {
+:where(:root:not([data-sidebar-style="ancree"])) .workspace-shell {
   min-height: calc(100dvh - 8px);
 }
 @media (max-width: 760px) {
-  .atelier-sidebar {
+  :where(:root:not([data-sidebar-style="ancree"])) .atelier-sidebar {
     height: 130px;
     min-height: 130px;
     margin-bottom: 8px;
   }
-  .workspace-shell {
+  :where(:root:not([data-sidebar-style="ancree"])) .workspace-shell {
     min-height: calc(100dvh - 146px);
   }
 }
 @media (min-width: 761px) {
-  .atelier-brand {
+  :where(:root:not([data-sidebar-style="ancree"])) .atelier-brand {
     height: calc(var(--header-height) - 2px);
     min-height: calc(var(--header-height) - 2px);
   }

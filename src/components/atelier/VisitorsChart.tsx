@@ -1,4 +1,5 @@
 "use client";
+import { prefersReducedMotion } from "@/lib/settings";
 import {
   useEffect,
   useMemo,
@@ -38,7 +39,7 @@ const MIN_LOADING = 1000;
 
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
 const duration = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : DURATION;
+  prefersReducedMotion() ? 0 : DURATION;
 
 // Courbe en S entre a et b : 0 avant a, 1 après b.
 const smoothstep = (a: number, b: number, t: number) => {

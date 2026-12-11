@@ -25,7 +25,7 @@
   padding: 28px;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: calc(12px * var(--radius-scale));
   color: var(--ink);
   background: var(--card);
   box-shadow: 0 24px 60px -12px color-mix(in srgb, var(--ink) 30%, transparent);
@@ -52,7 +52,7 @@
   font-size: 24px;
   line-height: 1;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
 }
 .workspace-form {
   display: grid;
@@ -73,7 +73,7 @@
   background: var(--kb-card, var(--input-bg));
   color: inherit;
   padding: 9px 12px;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   font: inherit;
   font-weight: 400;
 }
@@ -91,7 +91,7 @@
 .kb-position button {
   padding: 8px 14px;
   border: 1px solid var(--kb-border, var(--border));
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   background: transparent;
 }
 .danger-text {
@@ -113,7 +113,7 @@
   height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   cursor: pointer;
   font-weight: 700;
 }
@@ -125,7 +125,7 @@
   width: 210px;
   border: 1px solid var(--kb-border, var(--border));
   background: var(--kb-card, var(--card));
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   padding: 5px;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 15%, transparent);
 }
@@ -137,7 +137,7 @@
   background: transparent;
   padding: 8px 10px;
   text-align: left;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   font-size: 14px;
 }
 .workspace-menu-content [data-slot="menu-item"][data-highlighted] {
@@ -180,7 +180,7 @@
   background: var(--kb-card);
   border: 1px solid var(--kb-border);
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   width: min(352px, 100%);
 }
 .kb-search svg {
@@ -208,7 +208,7 @@
 .kb-toolbar-actions button {
   background: transparent;
   border: 1px solid var(--kb-border);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   padding: 7px 10px;
   font-size: 13px;
 }
@@ -253,7 +253,7 @@
   flex: 0 0 296px;
   width: 296px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--radius-scale));
   background: var(--kb-sunken);
   border: 2px solid transparent;
 }
@@ -310,7 +310,7 @@
   overflow: hidden;
   background: var(--kb-card);
   border: 1px solid var(--kb-border);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   box-shadow: 0 1px 0 #1a223314;
 }
 .kb-card:hover {
@@ -343,7 +343,7 @@
   padding: 1px 6px;
   color: var(--muted-chip-ink);
   background: var(--muted-chip);
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   font-size: 11px;
 }
 .kb-card-title {
@@ -368,7 +368,7 @@
   border: 0;
   background: transparent;
   color: var(--kb-muted);
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   font-size: 20px;
   line-height: 1;
   padding: 3px;
@@ -399,7 +399,7 @@
 .kb-empty {
   padding: 16px 8px;
   border: 1px dashed var(--border-strong);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   text-align: center;
   color: var(--kb-muted);
   font-size: 13px;
@@ -408,7 +408,7 @@
 .kb-add-column {
   border: 0;
   background: transparent;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   padding: 8px;
   color: var(--kb-muted);
   font-size: 14px;
@@ -505,7 +505,7 @@
   gap: 8px;
   min-height: 40px;
   padding: 0 16px;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
   background: var(--action);
   color: var(--on-action);
   font-size: 13px;
@@ -597,7 +597,7 @@
   color: var(--n-muted);
   font-size: 12px;
   border: 0;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   background: transparent;
 }
 .notion-tools button:hover,
@@ -612,7 +612,7 @@
   font-size: 10px;
   background: var(--n-blue);
   color: #fff;
-  border-radius: 3px;
+  border-radius: calc(3px * var(--radius-scale));
   min-width: 15px;
   text-align: center;
 }
@@ -633,7 +633,7 @@
   font: inherit;
   font-size: 12px;
   padding: 5px 8px;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
 }
 .notion-table-scroll {
   width: 100%;
@@ -741,7 +741,7 @@
   letter-spacing: 0.04em;
   white-space: nowrap;
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   padding: 2px 6px;
   background: var(--card);
   color: var(--ink-secondary);
@@ -766,7 +766,7 @@
   padding: 0 6px;
   font-size: 12px;
   line-height: 21px;
-  border-radius: 3px;
+  border-radius: calc(3px * var(--radius-scale));
   white-space: nowrap;
 }
 .notion-tag-gray {
@@ -885,7 +885,7 @@
   background: var(--n-hover);
   border: 1px solid var(--n-line);
   color: inherit;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   font: inherit;
   font-size: 12px;
   padding: 6px 8px;
@@ -949,7 +949,7 @@
   background: var(--card);
   width: min(850px, calc(100% - 32px));
   border-color: var(--n-line);
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
   padding: 40px;
 }
 .notion-dialog .dialog-heading h2 {
@@ -1146,7 +1146,7 @@
   overscroll-behavior: contain;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   box-shadow: 0 10px 35px color-mix(in srgb, var(--ink) 16%, transparent);
 }
 .notion-property-search {
@@ -1155,7 +1155,7 @@
   margin: 4px 4px 8px;
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   background: var(--input-bg);
   color: var(--ink);
   font: inherit;
@@ -1173,7 +1173,7 @@
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
   background: transparent;
   color: var(--ink);
   text-align: left;
@@ -1239,7 +1239,7 @@
 .notion-value-options button {
   padding: 6px 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   color: var(--ink);
   background: transparent;
   font-size: 12px;
@@ -1326,7 +1326,7 @@
   min-height: 42px;
   padding: 8px 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: color-mix(in srgb, var(--paper) 85%, transparent);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
@@ -1355,7 +1355,7 @@
   margin: 0;
   padding: 5px 8px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   background: var(--card);
   box-shadow: 0 3px 12px color-mix(in srgb, var(--ink) 12%, transparent);
   color: var(--ink);

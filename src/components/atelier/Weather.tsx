@@ -26,6 +26,18 @@ import {
   type CurrentWeather,
   type WeatherSymbol,
 } from "@/lib/weather";
+import { useSettings } from "@/lib/settings";
+
+/** Température dans l’unité choisie dans les Réglages (Open-Meteo répond en °C). */
+function useTemperature() {
+  const { temperatureUnit } = useSettings();
+  const fahrenheit = temperatureUnit === "fahrenheit";
+  return {
+    unit: fahrenheit ? "F" : "C",
+    format: (celsius: number) =>
+      Math.round(fahrenheit ? (celsius * 9) / 5 + 32 : celsius),
+  };
+}
 interface WeatherState {
   weather: CurrentWeather | null;
   loading: boolean;
@@ -299,6 +311,7 @@ function HomeCard({
   }, [needsHome]);
   const pending = home.loading;
   const weather = home.weather;
+  const temperature = useTemperature();
   const condition = weather
     ? weatherCondition(weather.code, weather.isDay)
     : null;
@@ -328,7 +341,8 @@ function HomeCard({
         {mood && <WeatherSticker mood={mood} />}
         {weather ? (
           <strong>
-            {Math.round(weather.temperature)}°<span className="sr-only">C</span>
+            {temperature.format(weather.temperature)}°
+            <span className="sr-only">{temperature.unit}</span>
           </strong>
         ) : null}
       </span>
@@ -386,6 +400,7 @@ export function MarseilleWeather() {
     };
   }, [open]);
   const city = detectedCity ?? "Localisation…";
+  const temperature = useTemperature();
   const condition = weather
     ? weatherCondition(weather.code, weather.isDay)
     : null;
@@ -396,7 +411,7 @@ export function MarseilleWeather() {
       }).format(weather.time)
     : null;
   const label = weather
-    ? `${city} : ${Math.round(weather.temperature)} °C, ${condition?.label}. Données de ${time}, Open-Meteo.`
+    ? `${city} : ${temperature.format(weather.temperature)} °${temperature.unit}, ${condition?.label}. Données de ${time}, Open-Meteo.`
     : loading
       ? `${city} : chargement de la météo, Open-Meteo.`
       : `${city} : météo indisponible. Open-Meteo.`;
@@ -420,7 +435,8 @@ export function MarseilleWeather() {
       </span>
       {weather ? (
         <strong>
-          {Math.round(weather.temperature)}°<span className="sr-only">C</span>
+          {temperature.format(weather.temperature)}°
+            <span className="sr-only">{temperature.unit}</span>
         </strong>
       ) : null}
     </>
